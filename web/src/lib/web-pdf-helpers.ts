@@ -1573,8 +1573,8 @@ export async function createSamplePdfBytes(): Promise<Uint8Array> {
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
 
-  p1.drawText('PDFNexa Invoice & Resume Test Document', { x: 48, y: 770, size: 18, font: bold, color: rgb(0.08, 0.14, 0.25) });
-  p1.drawText('Prepared for: Vinay Kumar | contact@pdfnexa.example | +1-555-0192', { x: 48, y: 742, size: 11, font: regular, color: rgb(0.2, 0.25, 0.33) });
+  p1.drawText('PDFsphere Invoice & Resume Test Document', { x: 48, y: 770, size: 18, font: bold, color: rgb(0.08, 0.14, 0.25) });
+  p1.drawText('Prepared for: Vinay Kumar | contact@pdfsphere.example | +1-555-0192', { x: 48, y: 742, size: 11, font: regular, color: rgb(0.2, 0.25, 0.33) });
   p1.drawText('Invoice #INV-2026-041   Date: 2026-06-30   Total Due: $1,480.00', { x: 48, y: 716, size: 11, font: bold, color: rgb(0.86, 0.15, 0.15) });
   p1.drawText('Double-click any line while Edit Text is active to edit strictly in-place.', { x: 48, y: 678, size: 11, font: regular, color: rgb(0.15, 0.18, 0.25) });
   p1.drawText('Summary: Quarterly cloud software deliverables, OCR automation, and desktop tooling.', { x: 48, y: 652, size: 11, font: regular, color: rgb(0.15, 0.18, 0.25) });
@@ -1582,7 +1582,7 @@ export async function createSamplePdfBytes(): Promise<Uint8Array> {
 
   const p2 = doc.addPage([595, 842]);
   p2.drawText('Page 2 — Agreement Terms & Signature Block', { x: 48, y: 770, size: 16, font: bold, color: rgb(0.08, 0.14, 0.25) });
-  p2.drawText('1. Confidentiality: All documents edited inside PDFNexa stay local.', { x: 48, y: 732, size: 11, font: regular, color: rgb(0.15, 0.18, 0.25) });
+  p2.drawText('1. Confidentiality: All documents edited inside PDFsphere stay local.', { x: 48, y: 732, size: 11, font: regular, color: rgb(0.15, 0.18, 0.25) });
   p2.drawText('2. Verification: Use Verify Signature to check /ByteRange coverage.', { x: 48, y: 706, size: 11, font: regular, color: rgb(0.15, 0.18, 0.25) });
 
   return doc.save();

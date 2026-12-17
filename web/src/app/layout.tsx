@@ -3,17 +3,17 @@ import './globals.css';
 import Navbar from '@/components/Navbar';
 
 export const metadata: Metadata = {
-  title: 'PDFNexa — Next-generation PDF platform',
+  title: 'PDFsphere — Next-generation PDF platform',
   description:
-    'PDFNexa is the Next-generation PDF platform. Use every PDF tool, editor, converter, OCR scanner, signature verifier, and AI assistant 100% free online.',
-  keywords: ['PDF Editor', 'OCR PDF', 'PDF Reader', 'PDF Converter', 'Edit PDF Online', 'PDFNexa'],
+    'PDFsphere is the Next-generation PDF platform. Use every PDF tool, editor, converter, OCR scanner, signature verifier, and AI assistant 100% free online.',
+  keywords: ['PDF Editor', 'OCR PDF', 'PDF Reader', 'PDF Converter', 'Edit PDF Online', 'PDFsphere'],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'PDFNexa',
+    name: 'PDFsphere',
     description: 'Next-generation PDF platform',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, Windows, macOS, Android, iOS',

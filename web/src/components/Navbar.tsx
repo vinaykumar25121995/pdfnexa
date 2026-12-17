@@ -21,11 +21,11 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        {/* Clickable PDFNexa Uploaded Logo & Brand Impression Slogan */}
+        {/* Clickable PDFsphere Uploaded Logo & Brand Impression Slogan */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
           <img
-            src="/pdfnexa-logo.png"
-            alt="PDFNexa — Next-generation PDF platform"
+            src="/pdfsphere-logo.png"
+            alt="PDFsphere — Next-generation PDF platform"
             className="h-9 w-auto object-contain rounded-md group-hover:scale-[1.03] transition-transform"
           />
           <span className="hidden xl:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">

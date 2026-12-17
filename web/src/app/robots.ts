@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
     },
-    sitemap: 'https://pdfnexa.app/sitemap.xml',
+    sitemap: 'https://pdfsphere.app/sitemap.xml',
   };
 }

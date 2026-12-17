@@ -243,7 +243,7 @@ export default function WebWorkspaceClient() {
   const [shapeKind, setShapeKind] = useState<ShapeKind>('rect');
   const [shapeStrokeColor, setShapeStrokeColor] = useState('#2563eb');
   const [links, setLinks] = useState<LinkAnnotationItem[]>([]);
-  const [pendingLinkUrl, setPendingLinkUrl] = useState('https://pdfnexa.app');
+  const [pendingLinkUrl, setPendingLinkUrl] = useState('https://pdfsphere.app');
   const [formFields, setFormFields] = useState<FormFieldItem[]>([]);
   const [pendingFormType, setPendingFormType] = useState<'text' | 'checkbox' | 'dropdown'>('text');
   const [pendingFormName, setPendingFormName] = useState('full_name');
@@ -649,7 +649,7 @@ export default function WebWorkspaceClient() {
     void getInitialQuotaStatus().then(setQuotaInfo);
     void (async () => {
       const sample = await createSamplePdfBytes();
-      await loadNewPdfBuffer(sample, 'PDFNexa_Sample.pdf');
+      await loadNewPdfBuffer(sample, 'PDFsphere_Sample.pdf');
     })();
     // Intentionally runs once on mount; URL tool synced below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1238,7 +1238,7 @@ export default function WebWorkspaceClient() {
     if (activeTool === 'add-link') {
       if (!(await handleQuotaCheck('add-link'))) return;
       pushUndo();
-      const targetUrl = pendingLinkUrl.trim() || 'https://pdfnexa.app';
+      const targetUrl = pendingLinkUrl.trim() || 'https://pdfsphere.app';
       setLinks((prev) => [
         ...prev,
         {
@@ -1865,7 +1865,7 @@ export default function WebWorkspaceClient() {
             Open PDF
           </button>
           <button
-            onClick={async () => loadNewPdfBuffer(await createSamplePdfBytes(), 'PDFNexa_Sample.pdf')}
+            onClick={async () => loadNewPdfBuffer(await createSamplePdfBytes(), 'PDFsphere_Sample.pdf')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer"
           >
             Sample PDF
@@ -2226,7 +2226,7 @@ export default function WebWorkspaceClient() {
           )}
           <span className="text-[11px] font-semibold text-slate-600">{statusMsg}</span>
           <span
-            title="All PDFNexa tools are 100% free online. Free offline release in 2 months (Admin offline unlocked)."
+            title="All PDFsphere tools are 100% free online. Free offline release in 2 months (Admin offline unlocked)."
             className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${
               offlineBlocked
                 ? 'bg-rose-100 text-rose-800'
@@ -3551,7 +3551,7 @@ export default function WebWorkspaceClient() {
           className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 text-center space-y-4">
-            <img src="/pdfnexa-logo.png" alt="PDFNexa" className="h-8 w-auto mx-auto object-contain" />
+            <img src="/pdfsphere-logo.png" alt="PDFsphere" className="h-8 w-auto mx-auto object-contain" />
             <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
               <WifiOff className="w-6 h-6" />
             </div>

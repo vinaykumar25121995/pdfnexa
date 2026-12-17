@@ -139,7 +139,7 @@ export default function AiAssistantPanel({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'PDFNexa AI Assistant ready. Free unlimited AI notes, summaries, highlights, explanations & TOC while online (Admin offline pass supported via Admin App).',
+      text: 'PDFsphere AI Assistant ready. Free unlimited AI notes, summaries, highlights, explanations & TOC while online (Admin offline pass supported via Admin App).',
     },
   ]);
 
@@ -338,7 +338,7 @@ export default function AiAssistantPanel({
         <div className="flex items-center gap-2 min-w-0">
           <Bot className="w-4 h-4 text-violet-400 shrink-0" />
           <div className="min-w-0">
-            <div className="font-bold text-sm truncate">PDFNexa AI Assistant</div>
+            <div className="font-bold text-sm truncate">PDFsphere AI Assistant</div>
             <div className="text-[10px] text-emerald-300 font-semibold flex items-center gap-1">
               <WifiOff className="w-3 h-3" />{' '}
               {!isOnline
@@ -994,7 +994,7 @@ export default function AiAssistantPanel({
 }
 
 function rebuildNotesMarkdown(mode: NotesMode, sections: StudyNotesResult['sections']): string {
-  const lines = [`# PDFNexa Study Notes (${mode})`];
+  const lines = [`# PDFsphere Study Notes (${mode})`];
   for (const sec of sections) {
     lines.push(`\n## ${sec.title} (${sec.pageRange})`);
     for (const b of sec.bullets) {

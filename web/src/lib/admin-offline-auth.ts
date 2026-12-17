@@ -8,7 +8,7 @@ export const AUTH_CHANGED_EVENT = 'pdfnexa-auth-changed';
 
 export const OFFLINE_LOCK_TITLE = 'Offline Mode Locked — Coming in 2 Months';
 export const OFFLINE_LOCK_MESSAGE =
-  'Use every PDFNexa tool 100% free while connected to the internet! Free offline usage is not available yet and will launch in our upcoming update after 2 months. Reconnect online to continue free, or sign in via Admin App for offline access.';
+  'Use every PDFsphere tool 100% free while connected to the internet! Free offline usage is not available yet and will launch in our upcoming update after 2 months. Reconnect online to continue free, or sign in via Admin App for offline access.';
 
 export interface DecodedOfflinePass {
   valid: boolean;
@@ -47,7 +47,7 @@ export function decodeOfflinePassToken(token: string | null): DecodedOfflinePass
       email === ADMIN_EMAIL &&
       payload.role === 'admin' &&
       payload.offlineAllowed === true &&
-      payload.app === 'PDFNexa' &&
+      (payload.app === 'PDFNexa' || payload.app === 'PDFsphere') &&
       expMs > Date.now();
     return { valid, email: valid ? email : null, expiresAt: valid ? expMs : null };
   } catch {

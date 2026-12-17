@@ -272,8 +272,8 @@ export default function DashboardClient() {
       <main className="max-w-md mx-auto px-4 py-12">
         <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
           <div className="bg-slate-900 text-white p-6 space-y-2">
-            <img src="/pdfnexa-logo.png" alt="PDFNexa" className="h-7 w-auto object-contain bg-white rounded-lg px-2 py-1" />
-            <h1 className="text-xl font-black">PDFNexa Account</h1>
+            <img src="/pdfsphere-logo.png" alt="PDFsphere" className="h-7 w-auto object-contain bg-white rounded-lg px-2 py-1" />
+            <h1 className="text-xl font-black">PDFsphere Account</h1>
             <p className="text-xs text-slate-300 mt-1">
               Sign in for cloud library sync, share links, or Admin offline access. All web PDF tools are 100% free online.
             </p>
@@ -447,7 +447,7 @@ export default function DashboardClient() {
           </div>
           <div>
             <h1 className="font-black text-lg text-slate-900">
-              {user?.name || 'PDFNexa Member'} • Cloud Document Library
+              {user?.name || 'PDFsphere Member'} • Cloud Document Library
             </h1>
             <p className="text-xs text-slate-500">
               {user?.email || 'Authenticated Session'} • Access:{' '}

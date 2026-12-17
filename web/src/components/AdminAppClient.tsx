@@ -196,13 +196,13 @@ export default function AdminAppClient() {
     const token = readRawAdminOfflinePass();
     if (!token) return;
     const blob = new Blob(
-      [JSON.stringify({ app: 'PDFNexa', email: adminEmail || '', offlineLicenseToken: token, exportedAt: new Date().toISOString() }, null, 2)],
+      [JSON.stringify({ app: 'PDFsphere', email: adminEmail || '', offlineLicenseToken: token, exportedAt: new Date().toISOString() }, null, 2)],
       { type: 'application/json' },
     );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'pdfnexa-admin-offline-license.json';
+    a.download = 'pdfsphere-admin-offline-license.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -226,14 +226,14 @@ export default function AdminAppClient() {
         <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-3">
             <div className="bg-white rounded-xl px-2.5 py-1.5 shadow-sm inline-flex items-center">
-              <img src="/pdfnexa-logo.png" alt="PDFNexa" className="h-7 w-auto object-contain" />
+              <img src="/pdfsphere-logo.png" alt="PDFsphere" className="h-7 w-auto object-contain" />
             </div>
             <span className="px-3 py-1 rounded-full bg-violet-600/30 border border-violet-400/40 text-violet-200 text-xs font-extrabold uppercase tracking-wider">
               Admin App Console
             </span>
           </div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-            PDFNexa Admin App • Offline Control Center
+            PDFsphere Admin App • Offline Control Center
           </h1>
           <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
             <strong>Next-generation PDF platform</strong> — Every user gets unlimited access to all PDF tools <strong>for free online</strong>. Free offline mode is scheduled for release in <strong>2 months</strong>. Authorized Admin can sign in below to unlock <strong>full offline usage</strong> on web &amp; desktop apps right now.
@@ -487,7 +487,7 @@ export default function AdminAppClient() {
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="font-extrabold text-slate-900">Android &amp; iPhone App</div>
-                <div className="text-slate-700 mt-0.5">Unified PDFNexa platform app icon slot prepared for mobile releases.</div>
+                <div className="text-slate-700 mt-0.5">Unified PDFsphere platform app icon slot prepared for mobile releases.</div>
               </div>
             </div>
           </div>

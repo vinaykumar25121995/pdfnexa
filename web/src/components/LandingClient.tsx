@@ -97,11 +97,11 @@ const TOOL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
 
 const FAQS = [
   {
-    q: 'Are all PDFNexa tools really free to use?',
-    a: 'Yes! When connected to the internet, every PDFNexa tool—editing text & images, OCR scanning, PDF conversion, digital signature verification, organizing, and AI Assistant—is 100% free with zero daily limits.',
+    q: 'Are all PDFsphere tools really free to use?',
+    a: 'Yes! When connected to the internet, every PDFsphere tool—editing text & images, OCR scanning, PDF conversion, digital signature verification, organizing, and AI Assistant—is 100% free with zero daily limits.',
   },
   {
-    q: 'Can free users use PDFNexa completely offline right now?',
+    q: 'Can free users use PDFsphere completely offline right now?',
     a: 'Public offline mode is currently locked for free users and is scheduled to arrive in our upcoming 2-month offline release across Web, Windows Desktop, Mac, Android, and iPhone. Authorized Admin can unlock offline access immediately using the Admin App option.',
   },
   {
@@ -109,8 +109,8 @@ const FAQS = [
     a: 'No. Edit Text runs strict in-place line replacement that samples the original PDF font weight, italic style, size, and color—patching behind only the edited run and leaving all neighboring paragraphs untouched.',
   },
   {
-    q: 'Which platforms will PDFNexa support?',
-    a: 'PDFNexa runs online in any modern browser and is expanding with unified PDFNexa Desktop (Windows), Mac, Android, and iPhone apps powered by the same high-fidelity PDF engine.',
+    q: 'Which platforms will PDFsphere support?',
+    a: 'PDFsphere runs online in any modern browser and is expanding with unified PDFsphere Desktop (Windows), Mac, Android, and iPhone apps powered by the same high-fidelity PDF engine.',
   },
 ];
 
@@ -151,7 +151,7 @@ export default function LandingClient() {
             </h1>
 
             <p className="text-lg text-slate-600 max-w-2xl leading-relaxed">
-              Use every PDFNexa tool <strong>100% free online</strong> — read vector PDFs cleanly, edit existing text &amp; images in place preserving exact layout, run OCR on scans, sign &amp; audit cryptographic signatures, or use the smart PDF AI Assistant. Free offline access arrives in 2 months (Admin offline access available now).
+              Use every PDFsphere tool <strong>100% free online</strong> — read vector PDFs cleanly, edit existing text &amp; images in place preserving exact layout, run OCR on scans, sign &amp; audit cryptographic signatures, or use the smart PDF AI Assistant. Free offline access arrives in 2 months (Admin offline access available now).
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -194,14 +194,14 @@ export default function LandingClient() {
             </div>
           </div>
 
-          {/* Right Quick Action Card featuring Uploaded PDFNexa Image */}
+          {/* Right Quick Action Card featuring Uploaded PDFsphere Image */}
           <div className="lg:col-span-5">
             <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4 gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
-                    src="/pdfnexa-logo.png"
-                    alt="PDFNexa — Next-generation PDF platform"
+                    src="/pdfsphere-logo.png"
+                    alt="PDFsphere — Next-generation PDF platform"
                     className="h-10 w-auto object-contain"
                   />
                   <div className="min-w-0">
@@ -221,7 +221,7 @@ export default function LandingClient() {
                   { id: 'pdf-to-word', label: 'PDF to Word (.doc)', sub: 'Structured export', color: 'border-blue-200 bg-blue-50/70 text-blue-700' },
                   { id: 'verify-signature', label: 'Verify Signatures', sub: 'Cryptographic /ByteRange', color: 'border-purple-200 bg-purple-50/70 text-purple-700' },
                   { id: 'merge', label: 'Merge & Split PDF', sub: 'Reorder & combine', color: 'border-amber-200 bg-amber-50/70 text-amber-800' },
-                  { id: 'ai-assistant', label: 'PDFNexa AI Assistant', sub: 'Notes, summaries & highlights', color: 'border-violet-200 bg-violet-50/70 text-violet-700' },
+                  { id: 'ai-assistant', label: 'PDFsphere AI Assistant', sub: 'Notes, summaries & highlights', color: 'border-violet-200 bg-violet-50/70 text-violet-700' },
                 ].map((item) => (
                   <Link
                     key={item.id}
@@ -387,7 +387,7 @@ export default function LandingClient() {
               Built for Web, Desktop, Mac, Android &amp; iPhone Apps
             </h2>
             <p className="text-slate-300 text-sm leading-relaxed max-w-2xl">
-              <strong>PDFNexa Desktop &amp; Cross-Platform Suite</strong> delivers crisp Fluent multi-tab PDF reading, in-place word editing, OCR, and AI document intelligence. Public offline mode launches across Desktop, Mac, Android &amp; iPhone in 2 months — while Authorized Admin can log in to use the Admin App offline right now.
+              <strong>PDFsphere Desktop &amp; Cross-Platform Suite</strong> delivers crisp Fluent multi-tab PDF reading, in-place word editing, OCR, and AI document intelligence. Public offline mode launches across Desktop, Mac, Android &amp; iPhone in 2 months — while Authorized Admin can log in to use the Admin App offline right now.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-bold">
               {['Windows Desktop App', 'Mac App', 'Android App', 'iPhone App'].map((plat) => (
@@ -414,11 +414,11 @@ export default function LandingClient() {
 
           <div className="lg:col-span-5 bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="bg-white rounded-xl px-2.5 py-1.5">
-                <img src="/pdfnexa-logo.png" alt="PDFNexa" className="h-8 w-auto object-contain" />
+              <div className="bg-white rounded-xl px-2.5 py-1">
+                <img src="/pdfsphere-logo.png" alt="PDFsphere" className="h-8 w-auto object-contain" />
               </div>
               <div>
-                <div className="font-extrabold text-base">PDFNexa Admin &amp; App Core</div>
+                <div className="font-extrabold text-base">PDFsphere Admin &amp; App Core</div>
                 <div className="text-xs text-slate-400">Next-generation PDF platform • Multi-OS Ready</div>
               </div>
             </div>
@@ -437,14 +437,14 @@ export default function LandingClient() {
         <div className="text-center max-w-xl mx-auto mb-12">
           <h2 className="text-3xl font-black text-slate-900">100% Free Online • Offline Roadmap</h2>
           <p className="text-slate-600 text-sm mt-2">
-            Use every PDFNexa tool completely free online today. Free offline usage arrives after our 2-month update.
+            Use every PDFsphere tool completely free online today. Free offline usage arrives after our 2-month update.
           </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
           {[
             {
-              name: 'PDFNexa Free Online',
+              name: 'PDFsphere Free Online',
               price: 'Free',
               period: 'forever online',
               sub: 'No daily limit across all PDF tools while online',
@@ -474,7 +474,7 @@ export default function LandingClient() {
               highlight: false,
             },
             {
-              name: 'PDFNexa Admin App',
+              name: 'PDFsphere Admin App',
               price: 'Admin',
               period: 'offline unlocked',
               sub: 'Dedicated offline option for Authorized Admin',
@@ -562,8 +562,8 @@ export default function LandingClient() {
       <footer className="bg-white border-t border-slate-200 py-10">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2.5 font-bold text-slate-800">
-            <img src="/pdfnexa-logo.png" alt="PDFNexa" className="h-6 w-auto object-contain" />
-            <span>PDFNexa — Next-generation PDF platform</span>
+            <img src="/pdfsphere-logo.png" alt="PDFsphere" className="h-6 w-auto object-contain" />
+            <span>PDFsphere — Next-generation PDF platform</span>
           </div>
           <div className="flex items-center gap-5">
             <Link href="/workspace" className="hover:text-slate-900">Workspace</Link>

@@ -183,7 +183,7 @@ export default function SuiteToolDialog({
 
   // HTML to PDF
   const [htmlSource, setHtmlSource] = useState(
-    '<html><head><title>PDFNexa HTML Export</title></head><body><h1>Project Report</h1><p>Next-generation PDF platform.</p><ul><li>Clean typography export</li><li>Clean readable pagination</li></ul></body></html>'
+    '<html><head><title>PDFsphere HTML Export</title></head><body><h1>Project Report</h1><p>Next-generation PDF platform.</p><ul><li>Clean typography export</li><li>Clean readable pagination</li></ul></body></html>'
   );
 
   // Images Export

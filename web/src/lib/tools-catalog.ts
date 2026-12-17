@@ -89,6 +89,6 @@ export const PDF_TOOLS: PdfToolDef[] = [
   { id: 'rename', name: 'Rename', description: 'Smart-rename PDFs from extracted headings, dates, or IDs.', category: 'Others & AI', accent: 'bg-pink-700' },
   { id: 'repair', name: 'Repair', description: 'Recover valid pages from damaged or malformed PDFs.', category: 'Others & AI', accent: 'bg-teal-600' },
   { id: 'remove-annotations', name: 'Remove Annotations', description: 'Batch strip highlights, links, shapes, and comments.', category: 'Others & AI', accent: 'bg-rose-700' },
-  { id: 'ai-assistant', name: 'PDFNexa AI Assistant', description: 'Free online study notes, summaries, line highlights, explanations & TOC (Admin offline unlocked).', category: 'Others & AI', accent: 'bg-violet-700', badge: 'AI' },
+  { id: 'ai-assistant', name: 'PDFsphere AI Assistant', description: 'Free online study notes, summaries, line highlights, explanations & TOC (Admin offline unlocked).', category: 'Others & AI', accent: 'bg-violet-700', badge: 'AI' },
   { id: 'extract-contacts', name: 'Extract Contacts', description: 'Pull emails, phone numbers, and amounts automatically.', category: 'Others & AI', accent: 'bg-cyan-600' },
 ];

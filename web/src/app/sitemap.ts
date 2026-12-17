@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = 'https://pdfnexa.app';
+  const base = 'https://pdfsphere.app';
   const routes = ['', '/workspace', '/dashboard', '/admin'];
   return routes.map((r) => ({
     url: `${base}${r}`,
