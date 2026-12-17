@@ -16,6 +16,8 @@
     "build:web": "npm --workspace=web run build",
     "build:backend": "npm --workspace=backend run build",
     "build:desktop": "npm --workspace=desktop run build:win",
+    "build:mac": "npm --workspace=desktop run build:mac",
+    "generate:icons": "python desktop/build/generate_icons.py",
     "test:engine": "node --test packages/pdf-engine/test/*.test.mjs"
   },
   "dependencies": {

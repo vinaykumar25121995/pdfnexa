@@ -5,9 +5,12 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "icons": "python build/generate_icons.py",
     "build:css": "tailwindcss -i ./renderer/input.css -o ./renderer/styles.css --minify",
     "build:win": "electron-builder --win",
-    "pack:win": "electron-builder --win --dir"
+    "pack:win": "electron-builder --win --dir",
+    "build:mac": "electron-builder --mac",
+    "pack:mac": "electron-builder --mac --dir"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
@@ -35,6 +38,7 @@
       "package.json",
       "renderer/**/*",
       "build/icon.ico",
+      "build/icon.icns",
       "build/icon.png",
       "../packages/pdf-engine/src/**/*"
     ],
@@ -46,6 +50,20 @@
         }
       ],
       "icon": "build/icon.ico"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ]
     },
     "fileAssociations": [
       {

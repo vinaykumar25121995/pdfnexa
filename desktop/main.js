@@ -158,16 +158,28 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+function getAppIconPath(preferPng = false) {
+  const iconFile = preferPng
+    ? 'icon.png'
+    : process.platform === 'win32'
+    ? 'icon.ico'
+    : 'icon.png';
+  const primary = path.join(__dirname, 'build', iconFile);
+  if (fs.existsSync(primary)) return primary;
+  const fallback = path.join(__dirname, 'build', 'icon.png');
+  return fs.existsSync(fallback) ? fallback : undefined;
+}
+
 function createWindow() {
   rendererReady = false;
-  const iconPath = path.join(__dirname, 'build', 'icon.ico');
+  const iconPath = getAppIconPath(false);
   mainWindow = new BrowserWindow({
     width: 1380,
     height: 880,
     minWidth: 960,
     minHeight: 640,
     title: 'PDFNexa — Next-generation PDF platform',
-    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    icon: iconPath,
     backgroundColor: '#f3f4f6',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -267,7 +279,8 @@ ipcMain.handle('write-direct-file', async (_event, { filePath, bytes }) => {
 
 ipcMain.on('show-notification', (_event, { title, body }) => {
   if (Notification.isSupported()) {
-    new Notification({ title: title || 'PDFNexa', body: body || '' }).show();
+    const icon = getAppIconPath(true);
+    new Notification({ title: title || 'PDFNexa', body: body || '', icon }).show();
   }
 });
 
@@ -595,6 +608,10 @@ ipcMain.handle('admin-offline-logout', () => {
 });
 
 app.whenReady().then(() => {
+  if (process.platform === 'darwin' && app.dock) {
+    const dockIcon = getAppIconPath(true);
+    if (dockIcon) app.dock.setIcon(dockIcon);
+  }
   buildMenu();
   createWindow();
 
