@@ -1,6 +1,7 @@
 {
   "name": "pdfforwork-desktop",
   "version": "1.0.0",
+  "author": "PDFsphere",
   "description": "PDFNexa — Next-generation PDF platform (Desktop PDF Editor, Reader, OCR, Converter & Admin Offline Suite)",
   "main": "main.js",
   "scripts": {
@@ -14,6 +15,7 @@
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
+    "bcryptjs": "^2.4.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "3.11.174",
     "tesseract.js": "^5.1.1"
@@ -21,13 +23,14 @@
   "devDependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@tailwindcss/cli": "^4.0.0",
-    "electron": "^35.0.0",
+    "electron": "35.7.5",
     "electron-builder": "^26.18.0",
     "tailwindcss": "^4.0.0"
   },
   "build": {
     "appId": "com.pdfnexa.desktop",
     "productName": "PDFNexa",
+    "electronVersion": "35.7.5",
     "directories": {
       "buildResources": "build",
       "output": "dist"
@@ -43,6 +46,7 @@
       "../packages/pdf-engine/src/**/*"
     ],
     "win": {
+      "artifactName": "PDFsphere-Windows-Setup.${ext}",
       "target": [
         {
           "target": "nsis",
@@ -54,6 +58,7 @@
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "build/icon.icns",
+      "artifactName": "PDFsphere-Mac-${arch}.${ext}",
       "target": [
         {
           "target": "dmg",

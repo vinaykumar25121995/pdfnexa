@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PDFsphere Android</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f8fafc; color: #0f172a; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { width: 100%; max-width: 420px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 24px; box-shadow: 0 12px 30px rgba(15,23,42,0.08); text-align: center; }
+    .logo { width: 88px; height: 88px; object-fit: contain; margin: 0 auto 12px; display: block; }
+    h1 { margin: 0; font-size: 22px; font-weight: 900; }
+    .sub { margin: 4px 0 16px; font-size: 12px; font-weight: 700; color: #dc2626; }
+    .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-bottom: 16px; }
+    .online { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .offline { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    label { display: block; text-align: left; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    input { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 13px; margin-bottom: 12px; }
+    .btn { width: 100%; border: 0; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 800; cursor: pointer; margin-bottom: 10px; }
+    .btn-primary { background: #dc2626; color: #ffffff; }
+    .btn-dark { background: #0f172a; color: #ffffff; }
+    .note { font-size: 11px; color: #64748b; line-height: 1.5; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="./app-logo.png" alt="PDFsphere" class="logo" />
+    <h1>PDFsphere</h1>
+    <p class="sub">Next-generation PDF platform</p>
+    <div id="netBadge" class="badge online">Checking connection...</div>
+
+    <label for="serverUrl">PDFsphere Web / Local Server URL</label>
+    <input id="serverUrl" type="url" value="http://10.0.2.2:3000" placeholder="http://192.168.1.10:3000" />
+
+    <button class="btn btn-primary" onclick="launchUrl('/workspace')">Open PDF Workspace (Free Online)</button>
+    <button class="btn btn-dark" onclick="launchUrl('/admin')">Open Admin App (Offline Access)</button>
+
+    <p class="note">
+      Every PDF tool is 100% free while connected to the internet. Free public offline access arrives in the upcoming 2-month update; Authorized Admin can sign in via Admin App.
+    </p>
+  </div>
+
+  <script>
+    const input = document.getElementById('serverUrl');
+    const saved = localStorage.getItem('pdfsphere_server_url');
+    if (saved) input.value = saved;
+
+    function updateNet() {
+      const badge = document.getElementById('netBadge');
+      if (navigator.onLine) {
+        badge.className = 'badge online';
+        badge.textContent = 'Connected • Free Online Tools Ready';
+      } else {
+        badge.className = 'badge offline';
+        badge.textContent = 'Offline • Admin Sign-In Required';
+      }
+    }
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    updateNet();
+
+    function launchUrl(routePath) {
+      const base = (input.value || 'http://10.0.2.2:3000').replace(/\/+$/, '');
+      localStorage.setItem('pdfsphere_server_url', base);
+      window.location.href = base + routePath;
+    }
+  </script>
+</body>
+</html>

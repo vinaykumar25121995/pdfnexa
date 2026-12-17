@@ -481,13 +481,49 @@ export default function AdminAppClient() {
                 <div className="font-extrabold text-amber-900">Public Offline Mode</div>
                 <div className="text-amber-800 mt-0.5">Locked for free users until next release (in 2 months).</div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="font-extrabold text-slate-900">Desktop &amp; Mac App</div>
-                <div className="text-slate-700 mt-0.5">Includes built-in Admin App offline unlock for authorized Admin.</div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div>
+                  <div className="font-extrabold text-slate-900">Desktop &amp; Mac App</div>
+                  <div className="text-slate-700 mt-0.5">Includes built-in Admin App offline unlock for authorized Admin.</div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href="/api/downloads/windows"
+                    download="PDFsphere-Windows-Setup.exe"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                  >
+                    <Download className="w-3 h-3" /> Windows (.exe)
+                  </a>
+                  <a
+                    href="/api/downloads/mac"
+                    download="PDFsphere-Mac-App-Kit.zip"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold"
+                  >
+                    <Download className="w-3 h-3" /> Mac Kit (.zip)
+                  </a>
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="font-extrabold text-slate-900">Android &amp; iPhone App</div>
-                <div className="text-slate-700 mt-0.5">Unified PDFsphere platform app icon slot prepared for mobile releases.</div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div>
+                  <div className="font-extrabold text-slate-900">Android &amp; iPhone App</div>
+                  <div className="text-slate-700 mt-0.5">Unified PDFsphere platform app icon and mobile bundles ready for download.</div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href="/api/downloads/android"
+                    download="PDFsphere-Android.apk"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold"
+                  >
+                    <Download className="w-3 h-3" /> Android (.apk)
+                  </a>
+                  <a
+                    href="/api/downloads/iphone"
+                    download="PDFsphere-iPhone-App-Kit.zip"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold"
+                  >
+                    <Download className="w-3 h-3" /> iPhone Kit (.zip)
+                  </a>
+                </div>
               </div>
             </div>
           </div>
