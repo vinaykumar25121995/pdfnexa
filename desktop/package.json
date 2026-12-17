@@ -1,0 +1,67 @@
+{
+  "name": "pdfforwork-desktop",
+  "version": "1.0.0",
+  "description": "PDFNexa — Next-generation PDF platform (Desktop PDF Editor, Reader, OCR, Converter & Admin Offline Suite)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:css": "tailwindcss -i ./renderer/input.css -o ./renderer/styles.css --minify",
+    "build:win": "electron-builder --win",
+    "pack:win": "electron-builder --win --dir"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "3.11.174",
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@tailwindcss/cli": "^4.0.0",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0",
+    "tailwindcss": "^4.0.0"
+  },
+  "build": {
+    "appId": "com.pdfnexa.desktop",
+    "productName": "PDFNexa",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "renderer/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "../packages/pdf-engine/src/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "fileAssociations": [
+      {
+        "ext": "pdf",
+        "name": "PDF Document",
+        "description": "Portable Document Format",
+        "icon": "build/icon.ico",
+        "role": "Editor"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "PDFforWORK"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "pdfforwork",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PDFNexa — Next-generation PDF platform (Web, Desktop, Mac, Android & iPhone Architecture)",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "desktop",
+    "web"
+  ],
+  "scripts": {
+    "dev:desktop": "npm --workspace=desktop start",
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:web": "npm --workspace=web run dev",
+    "build:web": "npm --workspace=web run build",
+    "build:backend": "npm --workspace=backend run build",
+    "build:desktop": "npm --workspace=desktop run build:win",
+    "test:engine": "node --test packages/pdf-engine/test/*.test.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1"
+  }
+}

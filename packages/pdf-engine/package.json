@@ -1,0 +1,14 @@
+{
+  "name": "@pdfforwork/pdf-engine",
+  "version": "1.0.0",
+  "description": "Shared offline-capable PDF editing, OCR, signature verification, and conversion engine for PDFforWORK",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "pdf-lib": "^1.17.1"
+  }
+}

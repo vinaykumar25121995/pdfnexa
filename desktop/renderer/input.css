@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@source "./index.html";
+@source "./js/*.js";
+
+:root {
+  color-scheme: light;
+}
+
+.hidden {
+  display: none !important;
+}
+
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  overflow: hidden;
+  background-color: #f3f4f6;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.ribbon-tab {
+  color: #475569;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.ribbon-tab:hover {
+  color: #0f172a;
+  background-color: #f8fafc;
+}
+
+.ribbon-tab.active {
+  background-color: #f8fafc;
+  border-bottom: 2px solid #dc2626;
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.tool-btn {
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.tool-btn:hover {
+  background-color: #f1f5f9;
+  transform: translateY(-1px);
+}
+
+.tool-btn.tool-active {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  box-shadow: inset 0 0 0 2px #ef4444;
+}
+
+.tool-btn.tool-active-blue {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  box-shadow: inset 0 0 0 2px #2563eb;
+}
+
+.tool-btn.tool-active-emerald {
+  background-color: #d1fae5;
+  color: #047857;
+  box-shadow: inset 0 0 0 2px #10b981;
+}
+
+.tool-card {
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.tool-card:hover {
+  background-color: #f8fafc;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.left-dock-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  color: #cbd5e1;
+}
+
+.left-dock-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.left-dock-btn.active {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+#pageOverlayBox {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+#pdfCanvas {
+  display: block;
+}
+
+.doc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  transition: all 0.12s ease;
+  max-width: 220px;
+}
+
+.doc-tab:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.doc-tab.active {
+  border-color: #fca5a5;
+  color: #dc2626;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.doc-tab-close {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #94a3b8;
+}
+
+.doc-tab-close:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Editable text items MUST allow normal text selection when editing */
+.existing-text-item {
+  position: absolute;
+  line-height: 1.05;
+  white-space: nowrap;
+  padding: 1px 2px;
+  border-radius: 2px;
+}
+
+.existing-text-item[contenteditable="true"],
+.floating-text-input[contenteditable="true"] {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  cursor: text !important;
+}
+
+.floating-tools-menu {
+  transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+}
+
+.search-highlight-box {
+  position: absolute;
+  background-color: rgba(250, 204, 21, 0.48);
+  border-bottom: 2px solid #ca8a04;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.search-highlight-box.active {
+  background-color: rgba(249, 115, 22, 0.65);
+  border-bottom: 2px solid #ea580c;
+  outline: 1.5px solid #ea580c;
+}

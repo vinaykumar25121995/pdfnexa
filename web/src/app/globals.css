@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  --brand-primary: #2563eb;
+  --brand-dark: #0f172a;
+  --brand-accent: #14b8a6;
+  --brand-red: #dc2626;
+}
+
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+html.dark body {
+  background-color: #020617;
+  color: #f1f5f9;
+}
+
+html.dark header {
+  background-color: rgba(15, 23, 42, 0.94) !important;
+  border-color: #1e293b !important;
+}
+
+html.dark header a,
+html.dark header button {
+  color: #e2e8f0;
+}
+
+.pdf-page-card canvas {
+  display: block;
+}
