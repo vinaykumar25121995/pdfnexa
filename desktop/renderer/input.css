@@ -174,10 +174,17 @@ body {
 /* Editable text items MUST allow normal text selection when editing */
 .existing-text-item {
   position: absolute;
-  line-height: 1.05;
+  line-height: 1;
   white-space: nowrap;
-  padding: 1px 2px;
+  padding: 0;
+  margin: 0;
+  box-sizing: content-box;
   border-radius: 2px;
+}
+
+.existing-text-mask {
+  position: absolute;
+  pointer-events: none;
 }
 
 .existing-text-item[contenteditable="true"],

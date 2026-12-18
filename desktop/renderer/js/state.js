@@ -157,7 +157,7 @@
 
     const hints = {
       select: 'Select mode active.',
-      'edit-text': 'Edit Text active: Click text to select, double-click to edit in-place.',
+      'edit-text': 'Edit Text active: Click any text to edit in-place, or use Drag Text to move.',
       'add-text': 'Add Text active: Click anywhere on the page to insert a floating text box.',
       'edit-image': 'Edit Image active: Click a placed image to edit, or drag over a PDF image to mask & replace it.',
       highlight: 'Highlight active: Drag across text or area to highlight.',

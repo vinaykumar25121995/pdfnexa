@@ -62,6 +62,88 @@
     }
   }
 
+  function buildCanvasMaskElement(leftPx, topPx, widthPx, heightPx, bgColorHex, zIndex = '58', usePatchFromCanvas = true) {
+    const padX = 2;
+    const padY = 2;
+    const maskLeft = Math.max(0, leftPx - padX);
+    const maskTop = Math.max(0, topPx - padY);
+    const maskW = Math.max(8, Math.ceil(widthPx + padX * 2 + 2));
+    const maskH = Math.max(10, Math.ceil(heightPx + padY * 2));
+
+    if (usePatchFromCanvas) {
+      try {
+        const canvas = document.getElementById('pdfCanvas');
+        const outScale = window.currentCanvasOutputScale || 1;
+        if (canvas && canvas.width > 0 && canvas.height > 0) {
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const sx = Math.max(0, Math.floor(maskLeft * outScale));
+          const sy = Math.max(0, Math.floor(maskTop * outScale));
+          const sw = Math.min(canvas.width - sx, Math.max(4, Math.ceil(maskW * outScale)));
+          const sh = Math.min(canvas.height - sy, Math.max(4, Math.ceil(maskH * outScale)));
+          if (sw >= 4 && sh >= 4) {
+            const topRow = ctx.getImageData(sx, Math.max(0, sy - 1), sw, 1).data;
+            const botRow = ctx.getImageData(sx, Math.min(canvas.height - 1, sy + sh), sw, 1).data;
+            let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+            const sampleRows = [topRow, botRow];
+            for (const row of sampleRows) {
+              for (let x = 0; x < sw; x += Math.max(1, Math.floor(sw / 12))) {
+                const idx = x * 4;
+                if (row[idx] < minR) minR = row[idx];
+                if (row[idx] > maxR) maxR = row[idx];
+                if (row[idx + 1] < minG) minG = row[idx + 1];
+                if (row[idx + 1] > maxG) maxG = row[idx + 1];
+                if (row[idx + 2] < minB) minB = row[idx + 2];
+                if (row[idx + 2] > maxB) maxB = row[idx + 2];
+              }
+            }
+            const hasGradient = Math.max(maxR - minR, maxG - minG, maxB - minB) > 8;
+            if (hasGradient) {
+              const patchCanvas = document.createElement('canvas');
+              patchCanvas.width = sw;
+              patchCanvas.height = sh;
+              const pctx = patchCanvas.getContext('2d');
+              const outImg = pctx.createImageData(sw, sh);
+              const out = outImg.data;
+              for (let y = 0; y < sh; y++) {
+                const t = sh > 1 ? y / (sh - 1) : 0;
+                for (let x = 0; x < sw; x++) {
+                  const ti = x * 4;
+                  const oi = (y * sw + x) * 4;
+                  out[oi] = Math.round(topRow[ti] * (1 - t) + botRow[ti] * t);
+                  out[oi + 1] = Math.round(topRow[ti + 1] * (1 - t) + botRow[ti + 1] * t);
+                  out[oi + 2] = Math.round(topRow[ti + 2] * (1 - t) + botRow[ti + 2] * t);
+                  out[oi + 3] = 255;
+                }
+              }
+              pctx.putImageData(outImg, 0, 0);
+              const imgEl = document.createElement('img');
+              imgEl.src = patchCanvas.toDataURL('image/png');
+              imgEl.alt = '';
+              imgEl.className = 'existing-text-mask';
+              imgEl.style.left = `${maskLeft}px`;
+              imgEl.style.top = `${maskTop}px`;
+              imgEl.style.width = `${maskW}px`;
+              imgEl.style.height = `${maskH}px`;
+              imgEl.style.objectFit = 'fill';
+              imgEl.style.zIndex = String(zIndex);
+              return imgEl;
+            }
+          }
+        }
+      } catch {}
+    }
+
+    const maskDiv = document.createElement('div');
+    maskDiv.className = 'existing-text-mask';
+    maskDiv.style.left = `${maskLeft}px`;
+    maskDiv.style.top = `${maskTop}px`;
+    maskDiv.style.width = `${maskW}px`;
+    maskDiv.style.height = `${maskH}px`;
+    maskDiv.style.backgroundColor = bgColorHex || '#ffffff';
+    maskDiv.style.zIndex = String(zIndex);
+    return maskDiv;
+  }
+
   function getCombinedPageTextItems(doc, pageNum) {
     const stylesMap = (doc.fontMetaByPage && doc.fontMetaByPage[pageNum]) || {};
     const wordsOut = [];
@@ -78,7 +160,26 @@
       }
       const splitWords = splitPdfTextItemIntoWords(rawItem, _measureCtx ? (s) => _measureCtx.measureText(s).width : null);
       for (const w of splitWords) {
-        wordsOut.push({ item: w, idx: idxCounter++, source: 'native' });
+        const wTx = w.transform || [12, 0, 0, 12, 0, 0];
+        const wX = wTx[4] || 0;
+        const wY = wTx[5] || 0;
+        const wW = Math.max(6, w.width || 10);
+        const wH = Math.max(8, w.height || 10);
+        const wTrim = String(w.str || '').trim();
+        const isDuplicateFauxRun = wordsOut.some(({ item: prev }) => {
+          if (String(prev.str || '').trim() !== wTrim) return false;
+          const pTx = prev.transform || [12, 0, 0, 12, 0, 0];
+          const pX = pTx[4] || 0;
+          const pY = pTx[5] || 0;
+          const pW = Math.max(6, prev.width || 10);
+          const pH = Math.max(8, prev.height || 10);
+          const ox = Math.max(0, Math.min(pX + pW, wX + wW) - Math.max(pX, wX));
+          const oy = Math.max(0, Math.min(pY + pH, wY + wH) - Math.max(pY, wY));
+          return (ox * oy) / Math.max(1, Math.min(wW * wH, pW * pH)) > 0.55;
+        });
+        if (!isDuplicateFauxRun) {
+          wordsOut.push({ item: w, idx: idxCounter++, source: 'native' });
+        }
       }
     }
 
@@ -167,47 +268,50 @@
       if (editRecord && editRecord.deleted) {
         if (editRecord.syncedInPdf) return;
         // Render solid mask box hiding deleted text while PDF updates
-        const maskDiv = document.createElement('div');
-        maskDiv.className = 'existing-text-item';
-        maskDiv.style.left = `${editRecord.pdfX * scale}px`;
-        maskDiv.style.top = `${editRecord.pdfTop * scale}px`;
-        maskDiv.style.minWidth = `${editRecord.pdfWidth * scale}px`;
-        maskDiv.style.height = `${(editRecord.pdfHeight + 3) * scale}px`;
-        maskDiv.style.backgroundColor = editRecord.bgColorHex || '#ffffff';
-        maskDiv.style.zIndex = '24';
-        maskDiv.style.pointerEvents = 'none';
-        layer.appendChild(maskDiv);
+        const delMask = buildCanvasMaskElement(
+          editRecord.pdfX * scale,
+          editRecord.pdfTop * scale,
+          editRecord.pdfWidth * scale,
+          (editRecord.pdfHeight + 3) * scale,
+          editRecord.bgColorHex || '#ffffff',
+          '24',
+          false,
+        );
+        layer.appendChild(delMask);
         return;
       }
 
       const activeSizePdf = editRecord ? editRecord.fontSize : baseFontSize;
       const activeVpSize = activeSizePdf * scale;
-      const origPdfTop = by - activeSizePdf * 0.92;
+      const basePdfTop = by - baseFontSize * 0.92;
+      const origPdfTop = editRecord ? editRecord.pdfTop : basePdfTop;
       const hasMoved = Boolean(
         editRecord &&
           ((editRecord.targetPdfX !== undefined && Math.abs(editRecord.targetPdfX - editRecord.pdfX) > 0.5) ||
             (editRecord.targetPdfTop !== undefined && Math.abs(editRecord.targetPdfTop - editRecord.pdfTop) > 0.5)),
       );
       const effPdfX = editRecord && editRecord.targetPdfX !== undefined ? editRecord.targetPdfX : bx;
-      const effPdfTop = editRecord && editRecord.targetPdfTop !== undefined ? editRecord.targetPdfTop : origPdfTop;
+      const effPdfTop = editRecord && editRecord.targetPdfTop !== undefined ? editRecord.targetPdfTop : (by - activeSizePdf * 0.92);
       const effLeftPx = effPdfX * scale;
       const effTopPx = effPdfTop * scale;
       const isTransparentBg = editRecord ? editRecord.transparentBg !== false : true;
 
       if (editRecord && !editRecord.syncedInPdf) {
-        const origMask = document.createElement('div');
-        origMask.className = 'existing-text-item pointer-events-none';
-        origMask.style.left = `${editRecord.pdfX * scale}px`;
-        origMask.style.top = `${editRecord.pdfTop * scale}px`;
-        origMask.style.minWidth = `${editRecord.pdfWidth * scale}px`;
-        origMask.style.height = `${(editRecord.pdfHeight + 2) * scale}px`;
-        origMask.style.backgroundColor = editRecord.bgColorHex || '#ffffff';
-        origMask.style.zIndex = '23';
+        const origMask = buildCanvasMaskElement(
+          editRecord.pdfX * scale,
+          editRecord.pdfTop * scale,
+          editRecord.pdfWidth * scale,
+          (editRecord.pdfHeight + 2) * scale,
+          editRecord.bgColorHex || '#ffffff',
+          '23',
+          false,
+        );
+        origMask.dataset.origMaskFor = String(idx);
         layer.appendChild(origMask);
       }
 
       const textDiv = document.createElement('div');
-      textDiv.className = 'existing-text-item transition-all duration-100';
+      textDiv.className = 'existing-text-item';
       const topPos = effTopPx;
       textDiv.style.left = `${effLeftPx}px`;
       textDiv.style.top = `${topPos}px`;
@@ -236,17 +340,19 @@
       }
 
       textDiv.style.pointerEvents = isEditMode ? 'auto' : 'none';
+      textDiv.style.border = 'none';
       if (isEditMode) {
-        textDiv.style.border = editMoveMode ? '1px dashed rgba(99, 102, 241, 0.7)' : '1px dashed rgba(59, 130, 246, 0.45)';
+        textDiv.style.boxShadow = editMoveMode ? '0 0 0 1px rgba(99, 102, 241, 0.6)' : '0 0 0 1px rgba(59, 130, 246, 0.45)';
         textDiv.style.cursor = editMoveMode ? 'move' : 'pointer';
-        textDiv.title = editMoveMode ? 'Drag to move text (transparent background)' : 'Click to select | Double-click to edit in-place';
+        textDiv.title = editMoveMode ? 'Drag to move text (transparent background)' : 'Click to edit text in-place';
       } else {
-        textDiv.style.border = 'none';
+        textDiv.style.boxShadow = 'none';
       }
 
       if (isSelected && isEditMode) {
-        textDiv.style.outline = '2px solid #2563eb';
-        textDiv.style.outlineOffset = '2px';
+        textDiv.style.boxShadow = 'none';
+        textDiv.style.outline = '1.5px solid #2563eb';
+        textDiv.style.outlineOffset = '1px';
         textDiv.style.zIndex = '45';
       }
 
@@ -363,10 +469,12 @@
         grip.type = 'button';
         grip.innerText = '✥';
         grip.title = 'Drag to desired location (transparent background)';
-        grip.className = 'absolute -left-4 -top-2 w-4 h-4 rounded-full bg-indigo-600 text-white text-[9px] flex items-center justify-center shadow cursor-move z-50';
+        grip.className = 'absolute w-4 h-4 rounded-full bg-indigo-600 text-white text-[9px] flex items-center justify-center shadow cursor-move pointer-events-auto z-50';
+        grip.style.left = `${Math.max(2, effLeftPx - 14)}px`;
+        grip.style.top = `${Math.max(2, topPos - 6)}px`;
         grip.addEventListener('mousedown', attachDrag);
         grip.addEventListener('click', (ev) => ev.stopPropagation());
-        textDiv.appendChild(grip);
+        layer.appendChild(grip);
       }
 
       textDiv.addEventListener('mousedown', (e) => {
@@ -378,14 +486,20 @@
       textDiv.addEventListener('click', (e) => {
         if (AppState.activeTool !== 'edit-text') return;
         e.stopPropagation();
-        if (textDiv.contentEditable === 'true' || editMoveMode) return;
-        selectExistingTextObject(textDiv, infoObj);
+        if (editMoveMode) return;
+        if (textDiv.contentEditable === 'true') {
+          textDiv.focus();
+          return;
+        }
+        startEditingExistingText(textDiv, infoObj);
       });
 
       textDiv.addEventListener('dblclick', (e) => {
         if (AppState.activeTool !== 'edit-text' || editMoveMode) return;
         e.stopPropagation();
-        startEditingExistingText(textDiv, infoObj);
+        if (textDiv.contentEditable !== 'true') {
+          startEditingExistingText(textDiv, infoObj);
+        }
       });
 
       layer.appendChild(textDiv);
@@ -397,8 +511,8 @@
     if (!doc) return;
     window.clearAllObjectSelections(false);
     AppState.selectedObject = { type: 'existing-text', id: `${info.pageNum}_${info.idx}` };
-    textDiv.style.outline = '2px solid #2563eb';
-    textDiv.style.outlineOffset = '2px';
+    textDiv.style.outline = '1.5px solid #2563eb';
+    textDiv.style.outlineOffset = '1px';
     textDiv.style.zIndex = '45';
 
     let bar = document.getElementById('existingTextToolbar');
@@ -407,7 +521,10 @@
       bar.id = 'existingTextToolbar';
       bar.className = 'absolute z-50 flex items-center gap-1 px-2 py-1 bg-slate-900 text-white rounded-md shadow-xl text-[11px] font-bold whitespace-nowrap pointer-events-auto';
       document.getElementById('textAnnotationsContainer').appendChild(bar);
-      bar.addEventListener('mousedown', (e) => e.stopPropagation());
+      bar.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
       bar.addEventListener('click', (e) => e.stopPropagation());
     }
 
@@ -428,8 +545,19 @@
     bar.style.top = `${Math.max(4, parseFloat(textDiv.style.top) - 34)}px`;
 
     bar.querySelector('#exEditBtn').onclick = () => startEditingExistingText(textDiv, info);
-    bar.querySelector('#exDragBtn').onclick = () => toggleEditMoveMode();
+    bar.querySelector('#exDragBtn').onclick = () => {
+      if (textDiv.contentEditable === 'true' && typeof textDiv._commitEdit === 'function') {
+        textDiv._commitEdit();
+      }
+      toggleEditMoveMode();
+    };
     bar.querySelector('#exTransBgBtn').onclick = () => {
+      const committedText = textDiv.contentEditable === 'true'
+        ? textDiv.innerText.replace(/\r?\n/g, ' ').trim()
+        : (existingEdit ? existingEdit.newText : info.item.str);
+      if (textDiv.contentEditable === 'true') {
+        textDiv._cancelEdit && textDiv._cancelEdit(true);
+      }
       const prevClone = existingEdit ? { ...existingEdit } : null;
       const sample = sampleCanvasTextAppearance(info.vpX, info.vpTop, info.vpW, info.vpH);
       const toggled = {
@@ -441,7 +569,7 @@
         pdfWidth: info.pdfWidth,
         pdfHeight: info.pdfHeight,
         origText: info.item.str,
-        newText: existingEdit ? existingEdit.newText : info.item.str,
+        newText: committedText || info.item.str,
         deleted: false,
         fontFamily: existingEdit ? existingEdit.fontFamily : info.fontMeta.cssFamily,
         fontSize: existingEdit ? existingEdit.fontSize : info.baseFontSize,
@@ -468,12 +596,18 @@
       void syncDesktopLivePdfAfterWordEdit(doc, info.pageNum, toggled.transparentBg ? 'Transparent background enabled ✓' : 'Background fill restored ✓');
     };
     bar.querySelector('#exCopyBtn').onclick = () => {
-      navigator.clipboard.writeText(activeText);
+      const txt = textDiv.contentEditable === 'true'
+        ? textDiv.innerText.replace(/\r?\n/g, ' ').trim()
+        : activeText;
+      navigator.clipboard.writeText(txt);
       window.showStatus('Copied text to clipboard.');
     };
     bar.querySelector('#exDupBtn').onclick = () => {
+      const txt = textDiv.contentEditable === 'true'
+        ? textDiv.innerText.replace(/\r?\n/g, ' ').trim()
+        : activeText;
       const sample = sampleCanvasTextAppearance(info.vpX, info.vpTop, info.vpW, info.vpH);
-      createFloatingTextAtPdfCoords(info.pdfX + 16, info.pdfTop + 16, activeText, {
+      createFloatingTextAtPdfCoords(info.pdfX + 16, info.pdfTop + 16, txt, {
         fontFamily: info.fontMeta.cssFamily,
         fontSize: info.baseFontSize,
         bold: info.fontMeta.isBold || sample.inferredBold,
@@ -482,6 +616,9 @@
       });
     };
     bar.querySelector('#exDelBtn').onclick = () => {
+      if (textDiv.contentEditable === 'true' && typeof textDiv._cancelEdit === 'function') {
+        textDiv._cancelEdit(true);
+      }
       const prevClone = existingEdit ? { ...existingEdit } : null;
       const sample = sampleCanvasTextAppearance(info.vpX, info.vpTop, info.vpW, info.vpH);
       const delEntry = {
@@ -535,8 +672,20 @@
       doc.edits.editedTexts.forEach((e) => {
         if (e.pageNum === pageNum) e.syncedInPdf = true;
       });
+      const activeEditEl = document.querySelector('#existingTextLayer .existing-text-item[contenteditable="true"]');
+      const activeIdx = activeEditEl ? activeEditEl.dataset.itemIndex : null;
+      const activeDraft = activeEditEl ? activeEditEl.innerText : null;
       if (getActiveDoc() && getActiveDoc().id === doc.id && getActiveDoc().pageNumber === pageNum) {
         await window.PDFForWorkViewer.renderActivePage();
+        if (activeIdx !== null) {
+          const restoredSpan = document.querySelector(`#existingTextLayer .existing-text-item[data-item-index="${activeIdx}"]`);
+          if (restoredSpan && restoredSpan.contentEditable !== 'true') {
+            restoredSpan.click();
+            if (restoredSpan.contentEditable === 'true' && activeDraft !== null) {
+              restoredSpan.innerText = activeDraft;
+            }
+          }
+        }
       }
       if (statusLabel) window.showStatus(statusLabel);
     } catch (err) {
@@ -566,16 +715,27 @@
   }
 
   function startEditingExistingText(textDiv, info) {
-    if (textDiv.contentEditable === 'true') return;
+    if (textDiv.contentEditable === 'true') {
+      textDiv.focus();
+      return;
+    }
     const doc = getActiveDoc();
     if (!doc) return;
     selectExistingTextObject(textDiv, info);
 
     const existingEdit = doc.edits.editedTexts.find((e) => e.pageNum === info.pageNum && e.itemIndex === info.idx);
-    const sample = sampleCanvasTextAppearance(info.vpX, info.vpTop, info.vpW, info.vpH);
+    const scale = doc.scale || 1;
+    const hasMoved = Boolean(
+      existingEdit &&
+        ((existingEdit.targetPdfX !== undefined && Math.abs(existingEdit.targetPdfX - existingEdit.pdfX) > 0.5) ||
+          (existingEdit.targetPdfTop !== undefined && Math.abs(existingEdit.targetPdfTop - existingEdit.pdfTop) > 0.5)),
+    );
+    const sampleX = hasMoved && existingEdit?.targetPdfX !== undefined ? existingEdit.targetPdfX * scale : info.vpX;
+    const sampleTop = hasMoved && existingEdit?.targetPdfTop !== undefined ? existingEdit.targetPdfTop * scale : info.vpTop;
+    const sample = sampleCanvasTextAppearance(sampleX, sampleTop, info.vpW, info.vpH);
     const colorHex = existingEdit ? existingEdit.colorHex : (info.item.colorHex || sample.inkHex);
     const bgColorHex = existingEdit ? existingEdit.bgColorHex : (info.item.bgColorHex || sample.bgHex);
-    const scale = doc.scale || 1;
+    const maskFillHex = sample.bgHex || bgColorHex;
     const outScale = window.currentCanvasOutputScale || 1;
     const totalPxScale = scale * outScale;
     let calibratedSize = existingEdit ? existingEdit.fontSize : info.baseFontSize;
@@ -610,14 +770,34 @@
       : (info.fontMeta.isBold || (!info.fontMeta.weightExplicit && (strokeBoldHint || sample.inferredBold)));
     const beforeText = existingEdit ? existingEdit.newText : info.item.str;
 
+    const layer = document.getElementById('existingTextLayer');
+    layer?.querySelectorAll('[data-edit-mask="true"]').forEach((m) => m.remove());
+    // Mask the underlying canvas word whenever canvas currently draws ink at textDiv's box
+    // so only ONE copy of the text is ever visible while typing!
+    const canvasHasWordAtCurrentBox = !existingEdit || Boolean(existingEdit.syncedInPdf) || !hasMoved;
+    let editCanvasMask = null;
+    if (layer && canvasHasWordAtCurrentBox) {
+      let measuredPxW = 0;
+      if (_measureCtx) {
+        _measureCtx.font = `${info.fontMeta.isItalic ? 'italic ' : ''}${effectiveBold ? '700 ' : '400 '}${calibratedSize * scale}px ${info.fontMeta.cssFamily}`;
+        measuredPxW = _measureCtx.measureText(beforeText).width;
+      }
+      const boxW = Math.max(info.vpW, textDiv.offsetWidth || 0, measuredPxW);
+      const boxH = Math.max(info.vpH, calibratedSize * scale * 1.15);
+      editCanvasMask = buildCanvasMaskElement(info.vpX, info.vpTop, boxW, boxH, maskFillHex, '58', true);
+      editCanvasMask.dataset.editMask = 'true';
+      layer.insertBefore(editCanvasMask, textDiv);
+    }
+
     textDiv.contentEditable = 'true';
     textDiv.innerText = beforeText;
     textDiv.style.fontSize = `${calibratedSize * scale}px`;
     textDiv.style.fontWeight = effectiveBold ? '700' : '400';
     textDiv.style.color = colorHex;
     textDiv.style.backgroundColor = 'transparent';
-    textDiv.style.border = '1.5px solid #2563eb';
-    textDiv.style.outline = 'none';
+    textDiv.style.border = 'none';
+    textDiv.style.outline = '1.5px solid #2563eb';
+    textDiv.style.outlineOffset = '1px';
     textDiv.style.zIndex = '60';
     textDiv.focus();
 
@@ -629,14 +809,30 @@
     sel.addRange(range);
 
     let committed = false;
+    function cleanupMask() {
+      if (editCanvasMask) {
+        try { editCanvasMask.remove(); } catch {}
+        editCanvasMask = null;
+      }
+    }
+
     function finishEdit(cancelled = false) {
       if (committed) return;
       committed = true;
       textDiv.contentEditable = 'false';
+      cleanupMask();
 
       const afterText = cancelled ? beforeText : textDiv.innerText.replace(/\r?\n/g, ' ').trim();
       if (afterText === beforeText) {
-        renderExistingTextLayer();
+        // Restore resting state in-place without clearing sibling nodes (so clicks on another word work immediately)
+        textDiv.innerText = beforeText;
+        textDiv.style.color = (existingEdit && !existingEdit.syncedInPdf) ? (existingEdit.colorHex || '#1e293b') : 'transparent';
+        textDiv.style.border = 'none';
+        textDiv.style.boxShadow = AppState.activeTool === 'edit-text'
+          ? (editMoveMode ? '0 0 0 1px rgba(99, 102, 241, 0.6)' : '0 0 0 1px rgba(59, 130, 246, 0.45)')
+          : 'none';
+        textDiv.style.outline = 'none';
+        textDiv.style.zIndex = (existingEdit && !existingEdit.syncedInPdf) ? '26' : '22';
         return;
       }
 
@@ -673,7 +869,6 @@
       let statusLabel = 'Style checked & PDF updated ✓';
       if (!newEntry.deleted && typeof reconcileEditStyleConsistency === 'function') {
         const baseVp = doc.pageViewports[info.pageNum] || window.currentPageViewport;
-        const scale = doc.scale || 1;
         const stylesMap = (doc.fontMetaByPage && doc.fontMetaByPage[info.pageNum]) || {};
         const editedIdxSet = new Set(
           doc.edits.editedTexts.filter((e) => e.pageNum === info.pageNum).map((e) => e.itemIndex),
@@ -719,12 +914,60 @@
           void syncDesktopLivePdfAfterWordEdit(doc, info.pageNum, statusLabel);
         },
       });
-      renderExistingTextLayer();
+      // Update mask + word in-place immediately so sibling click handlers are preserved before async PDF sync
+      if (layer) {
+        layer.querySelectorAll(`[data-orig-mask-for="${info.idx}"]`).forEach((m) => m.remove());
+        const origMask = buildCanvasMaskElement(
+          newEntry.pdfX * scale,
+          newEntry.pdfTop * scale,
+          newEntry.pdfWidth * scale,
+          (newEntry.pdfHeight + 2) * scale,
+          newEntry.bgColorHex || '#ffffff',
+          '23',
+          false,
+        );
+        origMask.dataset.origMaskFor = String(info.idx);
+        layer.insertBefore(origMask, textDiv);
+        if (existingEdit?.syncedInPdf && hasMoved) {
+          const movedMaskW = Math.max(info.vpW, textDiv.offsetWidth || info.vpW);
+          const movedMask = buildCanvasMaskElement(
+            info.vpX,
+            info.vpTop,
+            movedMaskW,
+            Math.max(info.vpH, calibratedSize * scale * 1.15),
+            maskFillHex,
+            '23',
+            false,
+          );
+          movedMask.dataset.origMaskFor = String(info.idx);
+          layer.insertBefore(movedMask, textDiv);
+        }
+      }
+      if (newEntry.deleted) {
+        textDiv.innerText = '';
+        textDiv.style.display = 'none';
+      } else {
+        textDiv.innerText = newEntry.newText;
+        textDiv.style.fontFamily = newEntry.fontFamily;
+        textDiv.style.fontSize = `${newEntry.fontSize * scale}px`;
+        textDiv.style.fontWeight = newEntry.bold ? '700' : '400';
+        textDiv.style.fontStyle = newEntry.italic ? 'italic' : 'normal';
+        textDiv.style.color = newEntry.colorHex || '#1e293b';
+        textDiv.style.backgroundColor = 'transparent';
+        textDiv.style.border = 'none';
+        textDiv.style.outline = 'none';
+        textDiv.style.boxShadow = AppState.activeTool === 'edit-text'
+          ? (editMoveMode ? '0 0 0 1px rgba(99, 102, 241, 0.6)' : '0 0 0 1px rgba(59, 130, 246, 0.45)')
+          : 'none';
+        textDiv.style.zIndex = '26';
+        textDiv.dataset.edited = 'true';
+      }
       window.showStatus('Checking style & updating PDF...');
       void syncDesktopLivePdfAfterWordEdit(doc, info.pageNum, statusLabel);
     }
 
     textDiv._commitEdit = () => finishEdit(false);
+    textDiv._cancelEdit = (silent = false) => finishEdit(true || silent);
     textDiv.addEventListener('blur', () => finishEdit(false), { once: true });
     textDiv.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
