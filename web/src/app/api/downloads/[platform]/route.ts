@@ -20,21 +20,33 @@ const TARGETS: Record<string, DownloadTarget> = {
     label: 'Windows Desktop App (.exe)',
     filename: 'PDFsphere-Windows-Setup.exe',
     mimeType: 'application/octet-stream',
-    candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe'],
+    candidates: [
+      'desktop/dist/PDFsphere-Windows-Setup.exe',
+      'web/public/downloads/PDFsphere-Windows-Setup.exe',
+      'public/downloads/PDFsphere-Windows-Setup.exe',
+    ],
   },
   win: {
     id: 'windows',
     label: 'Windows Desktop App (.exe)',
     filename: 'PDFsphere-Windows-Setup.exe',
     mimeType: 'application/octet-stream',
-    candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe'],
+    candidates: [
+      'desktop/dist/PDFsphere-Windows-Setup.exe',
+      'web/public/downloads/PDFsphere-Windows-Setup.exe',
+      'public/downloads/PDFsphere-Windows-Setup.exe',
+    ],
   },
   desktop: {
     id: 'windows',
     label: 'Windows Desktop App (.exe)',
     filename: 'PDFsphere-Windows-Setup.exe',
     mimeType: 'application/octet-stream',
-    candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe'],
+    candidates: [
+      'desktop/dist/PDFsphere-Windows-Setup.exe',
+      'web/public/downloads/PDFsphere-Windows-Setup.exe',
+      'public/downloads/PDFsphere-Windows-Setup.exe',
+    ],
   },
   android: {
     id: 'android',
@@ -45,6 +57,8 @@ const TARGETS: Record<string, DownloadTarget> = {
       'mobile/android/app/build/outputs/apk/release/PDFsphere-Android-release.apk',
       'mobile/android/app/build/outputs/apk/debug/PDFsphere-Android-debug.apk',
       'mobile/dist/PDFsphere-Android.apk',
+      'web/public/downloads/PDFsphere-Android.apk',
+      'public/downloads/PDFsphere-Android.apk',
     ],
   },
   apk: {
@@ -56,6 +70,8 @@ const TARGETS: Record<string, DownloadTarget> = {
       'mobile/android/app/build/outputs/apk/release/PDFsphere-Android-release.apk',
       'mobile/android/app/build/outputs/apk/debug/PDFsphere-Android-debug.apk',
       'mobile/dist/PDFsphere-Android.apk',
+      'web/public/downloads/PDFsphere-Android.apk',
+      'public/downloads/PDFsphere-Android.apk',
     ],
   },
   mac: {
@@ -63,48 +79,75 @@ const TARGETS: Record<string, DownloadTarget> = {
     label: 'Mac App Builder Kit (.zip)',
     filename: 'PDFsphere-Mac-App-Kit.zip',
     mimeType: 'application/zip',
-    candidates: ['mobile/dist/PDFsphere-Mac-App-Kit.zip'],
+    candidates: [
+      'mobile/dist/PDFsphere-Mac-App-Kit.zip',
+      'web/public/downloads/PDFsphere-Mac-App-Kit.zip',
+      'public/downloads/PDFsphere-Mac-App-Kit.zip',
+    ],
   },
   macos: {
     id: 'mac',
     label: 'Mac App Builder Kit (.zip)',
     filename: 'PDFsphere-Mac-App-Kit.zip',
     mimeType: 'application/zip',
-    candidates: ['mobile/dist/PDFsphere-Mac-App-Kit.zip'],
+    candidates: [
+      'mobile/dist/PDFsphere-Mac-App-Kit.zip',
+      'web/public/downloads/PDFsphere-Mac-App-Kit.zip',
+      'public/downloads/PDFsphere-Mac-App-Kit.zip',
+    ],
   },
   iphone: {
     id: 'iphone',
     label: 'iPhone Xcode App Kit (.zip)',
     filename: 'PDFsphere-iPhone-App-Kit.zip',
     mimeType: 'application/zip',
-    candidates: ['mobile/dist/PDFsphere-iPhone-App-Kit.zip'],
+    candidates: [
+      'mobile/dist/PDFsphere-iPhone-App-Kit.zip',
+      'web/public/downloads/PDFsphere-iPhone-App-Kit.zip',
+      'public/downloads/PDFsphere-iPhone-App-Kit.zip',
+    ],
   },
   ios: {
     id: 'iphone',
     label: 'iPhone Xcode App Kit (.zip)',
     filename: 'PDFsphere-iPhone-App-Kit.zip',
     mimeType: 'application/zip',
-    candidates: ['mobile/dist/PDFsphere-iPhone-App-Kit.zip'],
+    candidates: [
+      'mobile/dist/PDFsphere-iPhone-App-Kit.zip',
+      'web/public/downloads/PDFsphere-iPhone-App-Kit.zip',
+      'public/downloads/PDFsphere-iPhone-App-Kit.zip',
+    ],
   },
 };
 
-function resolveRepoRoot(): string {
+function resolveSearchRoots(): string[] {
   const cwd = process.cwd();
-  if (fs.existsSync(path.join(cwd, 'desktop'))) return cwd;
-  return path.resolve(cwd, '..');
+  const candidates = [cwd, path.resolve(cwd, '..'), path.resolve(cwd, '..', '..')];
+  const ordered: string[] = [];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'desktop')) || fs.existsSync(path.join(dir, 'web', 'public', 'downloads'))) {
+      if (!ordered.includes(dir)) ordered.push(dir);
+    }
+  }
+  for (const dir of candidates) {
+    if (!ordered.includes(dir)) ordered.push(dir);
+  }
+  return ordered;
 }
 
 function findArtifact(target: DownloadTarget): { filePath: string; sizeBytes: number } | null {
-  const root = resolveRepoRoot();
-  for (const rel of target.candidates) {
-    const abs = path.join(root, rel);
-    try {
-      const stat = fs.statSync(abs);
-      if (stat.isFile() && stat.size > 0) {
-        return { filePath: abs, sizeBytes: stat.size };
+  const roots = resolveSearchRoots();
+  for (const root of roots) {
+    for (const rel of target.candidates) {
+      const abs = path.join(root, rel);
+      try {
+        const stat = fs.statSync(abs);
+        if (stat.isFile() && stat.size > 0) {
+          return { filePath: abs, sizeBytes: stat.size };
+        }
+      } catch {
+        // try next candidate
       }
-    } catch {
-      // try next candidate
     }
   }
   return null;
@@ -169,11 +212,11 @@ export async function HEAD(_req: NextRequest, context: { params: Promise<{ platf
   const key = String(platform || '').toLowerCase();
   const target = TARGETS[key];
   if (!target) {
-    return new Response(null, { status: 404 });
+    return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
   const found = findArtifact(target);
   if (!found) {
-    return new Response(null, { status: 404 });
+    return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
   return new Response(null, {
     status: 200,
@@ -209,14 +252,17 @@ export async function GET(req: NextRequest, context: { params: Promise<{ platfor
 
   const target = TARGETS[key];
   if (!target) {
-    return Response.json({ error: `Unknown app download target: ${key}` }, { status: 404 });
+    return Response.json(
+      { error: `Unknown app download target: ${key}` },
+      { status: 404, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 
   const found = findArtifact(target);
   if (!found) {
     return Response.json(
       { error: `${target.label} package is not built on the server yet.` },
-      { status: 404 },
+      { status: 404, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 

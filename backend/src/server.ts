@@ -526,24 +526,68 @@ app.post('/api/pdf/merge', upload.array('files', 20), async (req, res) => {
 });
 
 /* ==================== APP INSTALLER & KIT DOWNLOADS ==================== */
-const BACKEND_DOWNLOAD_TARGETS: Record<string, { filename: string; candidates: string[] }> = {
-  windows: { filename: 'PDFsphere-Windows-Setup.exe', candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe'] },
-  win: { filename: 'PDFsphere-Windows-Setup.exe', candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe'] },
+const BACKEND_DOWNLOAD_TARGETS: Record<string, { filename: string; mimeType: string; candidates: string[] }> = {
+  windows: {
+    filename: 'PDFsphere-Windows-Setup.exe',
+    mimeType: 'application/octet-stream',
+    candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe', 'web/public/downloads/PDFsphere-Windows-Setup.exe'],
+  },
+  win: {
+    filename: 'PDFsphere-Windows-Setup.exe',
+    mimeType: 'application/octet-stream',
+    candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe', 'web/public/downloads/PDFsphere-Windows-Setup.exe'],
+  },
+  desktop: {
+    filename: 'PDFsphere-Windows-Setup.exe',
+    mimeType: 'application/octet-stream',
+    candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe', 'web/public/downloads/PDFsphere-Windows-Setup.exe'],
+  },
   android: {
     filename: 'PDFsphere-Android.apk',
+    mimeType: 'application/vnd.android.package-archive',
     candidates: [
       'mobile/android/app/build/outputs/apk/release/PDFsphere-Android-release.apk',
       'mobile/android/app/build/outputs/apk/debug/PDFsphere-Android-debug.apk',
       'mobile/dist/PDFsphere-Android.apk',
+      'web/public/downloads/PDFsphere-Android.apk',
     ],
   },
-  mac: { filename: 'PDFsphere-Mac-App-Kit.zip', candidates: ['mobile/dist/PDFsphere-Mac-App-Kit.zip'] },
-  iphone: { filename: 'PDFsphere-iPhone-App-Kit.zip', candidates: ['mobile/dist/PDFsphere-iPhone-App-Kit.zip'] },
+  apk: {
+    filename: 'PDFsphere-Android.apk',
+    mimeType: 'application/vnd.android.package-archive',
+    candidates: [
+      'mobile/android/app/build/outputs/apk/release/PDFsphere-Android-release.apk',
+      'mobile/android/app/build/outputs/apk/debug/PDFsphere-Android-debug.apk',
+      'mobile/dist/PDFsphere-Android.apk',
+      'web/public/downloads/PDFsphere-Android.apk',
+    ],
+  },
+  mac: {
+    filename: 'PDFsphere-Mac-App-Kit.zip',
+    mimeType: 'application/zip',
+    candidates: ['mobile/dist/PDFsphere-Mac-App-Kit.zip', 'web/public/downloads/PDFsphere-Mac-App-Kit.zip'],
+  },
+  macos: {
+    filename: 'PDFsphere-Mac-App-Kit.zip',
+    mimeType: 'application/zip',
+    candidates: ['mobile/dist/PDFsphere-Mac-App-Kit.zip', 'web/public/downloads/PDFsphere-Mac-App-Kit.zip'],
+  },
+  iphone: {
+    filename: 'PDFsphere-iPhone-App-Kit.zip',
+    mimeType: 'application/zip',
+    candidates: ['mobile/dist/PDFsphere-iPhone-App-Kit.zip', 'web/public/downloads/PDFsphere-iPhone-App-Kit.zip'],
+  },
+  ios: {
+    filename: 'PDFsphere-iPhone-App-Kit.zip',
+    mimeType: 'application/zip',
+    candidates: ['mobile/dist/PDFsphere-iPhone-App-Kit.zip', 'web/public/downloads/PDFsphere-iPhone-App-Kit.zip'],
+  },
 };
 
 app.get('/api/downloads/:platform', (req, res) => {
   const target = BACKEND_DOWNLOAD_TARGETS[String(req.params.platform || '').toLowerCase()];
   if (!target) {
+    res.setHeader('Cache-Control', 'no-store');
     res.status(404).json({ error: 'Unknown download platform.' });
     return;
   }
@@ -551,10 +595,22 @@ app.get('/api/downloads/:platform', (req, res) => {
   for (const rel of target.candidates) {
     const abs = path.join(repoRoot, rel);
     if (fs.existsSync(abs)) {
-      res.download(abs, target.filename);
+      const stat = fs.statSync(abs);
+      if (req.query.raw === '1') {
+        res.setHeader('Content-Type', 'application/x-pdfsphere-package');
+        res.setHeader('Content-Length', String(stat.size));
+        res.setHeader('X-File-Size', String(stat.size));
+        res.setHeader('X-File-Name', target.filename);
+        res.setHeader('Access-Control-Expose-Headers', 'X-File-Size, X-File-Name, Content-Length');
+        res.setHeader('Cache-Control', 'no-store');
+        fs.createReadStream(abs).pipe(res);
+      } else {
+        res.download(abs, target.filename);
+      }
       return;
     }
   }
+  res.setHeader('Cache-Control', 'no-store');
   res.status(404).json({ error: `${target.filename} not found on server.` });
 });
 

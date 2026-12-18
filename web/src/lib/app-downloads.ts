@@ -1,3 +1,5 @@
+import { getApiBase } from './web-pdf-helpers';
+
 export type AppDownloadId = 'windows' | 'mac' | 'android' | 'iphone';
 
 export interface AppDownloadMeta {
@@ -58,9 +60,32 @@ export async function downloadAppPackage(
   item: AppDownloadMeta,
   onProgress?: (pct: number | null, receivedBytes: number, totalBytes: number) => void,
 ): Promise<number> {
-  const res = await fetch(item.rawUrl, { cache: 'no-store' });
-  if (!res.ok) {
-    throw new Error(`Download failed (${res.status}) for ${item.filename}`);
+  const urls = Array.from(
+    new Set([
+      item.rawUrl,
+      `/downloads/${item.filename}`,
+      item.href,
+      `${getApiBase()}/api/downloads/${item.id}?raw=1`,
+    ]),
+  );
+  let res: Response | null = null;
+  let lastStatus = 0;
+
+  for (const url of urls) {
+    try {
+      const candidate = await fetch(url, { cache: 'no-store' });
+      if (candidate.ok) {
+        res = candidate;
+        break;
+      }
+      lastStatus = candidate.status;
+    } catch {
+      // try next candidate URL
+    }
+  }
+
+  if (!res || !res.ok) {
+    throw new Error(`Download failed (${lastStatus || 'network'}) for ${item.filename}`);
   }
 
   const totalBytes = Number(res.headers.get('x-file-size') || res.headers.get('content-length') || '0');

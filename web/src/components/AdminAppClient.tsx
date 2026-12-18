@@ -53,10 +53,12 @@ export default function AdminAppClient() {
   const [aliasLinkedin, setAliasLinkedin] = useState('');
   const [aliasSavedMsg, setAliasSavedMsg] = useState<string | null>(null);
   const [dlProgressMsg, setDlProgressMsg] = useState<string | null>(null);
+  const [dlIsError, setDlIsError] = useState(false);
 
   const handleAdminAppDownload = async (id: 'windows' | 'mac' | 'android' | 'iphone') => {
     const item = APP_DOWNLOAD_CATALOG.find((a) => a.id === id);
     if (!item) return;
+    setDlIsError(false);
     setDlProgressMsg(item.note);
     try {
       const bytes = await downloadAppPackage(item, (pct, rec) => {
@@ -64,6 +66,7 @@ export default function AdminAppClient() {
       });
       setDlProgressMsg(`Saved ${item.filename} (${(bytes / (1024 * 1024)).toFixed(1)} MB)`);
     } catch (err) {
+      setDlIsError(true);
       setDlProgressMsg(err instanceof Error ? err.message : 'Download failed');
     }
   };
@@ -573,7 +576,13 @@ export default function AdminAppClient() {
               </div>
             </div>
             {dlProgressMsg && (
-              <div className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+              <div
+                className={`text-xs font-semibold rounded-lg px-3 py-2 border ${
+                  dlIsError
+                    ? 'text-red-700 bg-red-50 border-red-200'
+                    : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                }`}
+              >
                 {dlProgressMsg}
               </div>
             )}
