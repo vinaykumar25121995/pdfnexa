@@ -6,6 +6,8 @@ import {
   Activity,
   CheckCircle2,
   Download,
+  Eye,
+  EyeOff,
   KeyRound,
   Lock,
   LogOut,
@@ -23,7 +25,8 @@ import {
   saveAdminOfflinePass,
   useOfflineAccessGuard,
 } from '@/lib/admin-offline-auth';
-import { API_BASE, getStoredAuthToken, setStoredAuthToken } from '@/lib/web-pdf-helpers';
+import { getApiBase, getStoredAuthToken, setStoredAuthToken } from '@/lib/web-pdf-helpers';
+import { APP_DOWNLOAD_CATALOG, downloadAppPackage } from '@/lib/app-downloads';
 
 interface AdminMetrics {
   offlineReleaseWindow?: string;
@@ -37,20 +40,37 @@ export default function AdminAppClient() {
   const { isOnline, isAdminOfflineUnlocked, adminEmail, expiresAt, refresh } = useOfflineAccessGuard();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [mode, setMode] = useState<'login' | 'reset'>('login');
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [isErrorMsg, setIsErrorMsg] = useState(false);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
 
   const [aliasMobile, setAliasMobile] = useState('');
   const [aliasYoutube, setAliasYoutube] = useState('');
   const [aliasLinkedin, setAliasLinkedin] = useState('');
   const [aliasSavedMsg, setAliasSavedMsg] = useState<string | null>(null);
+  const [dlProgressMsg, setDlProgressMsg] = useState<string | null>(null);
+
+  const handleAdminAppDownload = async (id: 'windows' | 'mac' | 'android' | 'iphone') => {
+    const item = APP_DOWNLOAD_CATALOG.find((a) => a.id === id);
+    if (!item) return;
+    setDlProgressMsg(item.note);
+    try {
+      const bytes = await downloadAppPackage(item, (pct, rec) => {
+        setDlProgressMsg(`Downloading ${item.filename}: ${pct ?? 0}% (${(rec / (1024 * 1024)).toFixed(1)} MB)`);
+      });
+      setDlProgressMsg(`Saved ${item.filename} (${(bytes / (1024 * 1024)).toFixed(1)} MB)`);
+    } catch (err) {
+      setDlProgressMsg(err instanceof Error ? err.message : 'Download failed');
+    }
+  };
 
   const loadMetrics = useCallback(async (tok: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/metrics`, {
+      const res = await fetch(`${getApiBase()}/api/admin/metrics`, {
         headers: { Authorization: `Bearer ${tok}` },
       });
       if (res.ok) setMetrics(await res.json());
@@ -62,7 +82,7 @@ export default function AdminAppClient() {
   useEffect(() => {
     const tok = getStoredAuthToken();
     if (tok && isOnline) {
-      void fetch(`${API_BASE}/api/auth/me`, { headers: { Authorization: `Bearer ${tok}` } })
+      void fetch(`${getApiBase()}/api/auth/me`, { headers: { Authorization: `Bearer ${tok}` } })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data?.offlineLicenseToken) {
@@ -82,23 +102,28 @@ export default function AdminAppClient() {
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatusMsg(null);
+    setIsErrorMsg(false);
     const cleanIdent = identifier.trim();
     if (!cleanIdent) {
+      setIsErrorMsg(true);
       setStatusMsg('Please enter your Authorized Admin Email / Mobile / youtube channel link / linkedin id.');
       return;
     }
+    const apiBase = getApiBase();
     try {
-      const res = await fetch(`${API_BASE}/api/auth/login`, {
+      const res = await fetch(`${apiBase}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanIdent, email: cleanIdent, password }),
       });
       const data = await res.json();
       if (!res.ok) {
+        setIsErrorMsg(true);
         setStatusMsg(data.error || 'Invalid credentials.');
         return;
       }
       if (!data.offlineLicenseToken) {
+        setIsErrorMsg(true);
         setStatusMsg('This account is not authorized for Offline Admin access.');
         return;
       }
@@ -111,11 +136,13 @@ export default function AdminAppClient() {
         setAliasYoutube(data.user.youtubeChannelLink || '');
         setAliasLinkedin(data.user.linkedinId || '');
       }
+      setIsErrorMsg(false);
       setStatusMsg('Admin signed in! Offline Mode is now UNLOCKED on this browser & ready for Offline Export.');
       refresh();
       void loadMetrics(data.token);
     } catch {
-      setStatusMsg(`Cannot reach backend at ${API_BASE}. Log in once while connected to unlock offline pass.`);
+      setIsErrorMsg(true);
+      setStatusMsg(`Cannot reach backend at ${apiBase}. Log in once while connected to unlock offline pass.`);
     }
   };
 
@@ -128,7 +155,7 @@ export default function AdminAppClient() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/admin/identifiers`, {
+      const res = await fetch(`${getApiBase()}/api/admin/identifiers`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
         body: JSON.stringify({
@@ -150,8 +177,9 @@ export default function AdminAppClient() {
 
   const handleRequestAdminReset = async () => {
     setStatusMsg(null);
+    setIsErrorMsg(false);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/request-reset`, {
+      const res = await fetch(`${getApiBase()}/api/auth/request-reset`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: identifier.trim(), email: identifier.trim().toLowerCase() }),
@@ -160,6 +188,7 @@ export default function AdminAppClient() {
       setDevOtpHint(data.devOtpPreview || null);
       setStatusMsg(`OTP code generated${data.devOtpPreview ? `: ${data.devOtpPreview}` : '. Check your email.'}`);
     } catch {
+      setIsErrorMsg(true);
       setStatusMsg('Connect online to request a password reset OTP.');
     }
   };
@@ -167,8 +196,9 @@ export default function AdminAppClient() {
   const handleResetAdminPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatusMsg(null);
+    setIsErrorMsg(false);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+      const res = await fetch(`${getApiBase()}/api/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -180,6 +210,7 @@ export default function AdminAppClient() {
       });
       const data = await res.json();
       if (!res.ok) {
+        setIsErrorMsg(true);
         setStatusMsg(data.error || 'Password reset failed.');
         return;
       }
@@ -188,6 +219,7 @@ export default function AdminAppClient() {
       setOtpCode('');
       setStatusMsg('Admin password updated! Sign in below to activate offline access.');
     } catch {
+      setIsErrorMsg(true);
       setStatusMsg('Backend unreachable while offline.');
     }
   };
@@ -286,7 +318,7 @@ export default function AdminAppClient() {
           </div>
 
           {statusMsg && (
-            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-900">
+            <div className={`p-3 rounded-xl border text-xs font-semibold ${isErrorMsg ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
               {statusMsg}
             </div>
           )}
@@ -388,15 +420,25 @@ export default function AdminAppClient() {
                   </div>
                   <div>
                     <label className="text-[11px] font-bold text-slate-600">Admin Password</label>
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter Admin password"
-                      autoComplete="new-password"
-                      className="mt-1 w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter Admin password"
+                        autoComplete="new-password"
+                        className="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-xl text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                   <button
                     type="submit"
@@ -487,20 +529,22 @@ export default function AdminAppClient() {
                   <div className="text-slate-700 mt-0.5">Includes built-in Admin App offline unlock for authorized Admin.</div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    href="/api/downloads/windows"
-                    download="PDFsphere-Windows-Setup.exe"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                  <button
+                    type="button"
+                    data-download-id="windows"
+                    onClick={() => void handleAdminAppDownload('windows')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer"
                   >
                     <Download className="w-3 h-3" /> Windows (.exe)
-                  </a>
-                  <a
-                    href="/api/downloads/mac"
-                    download="PDFsphere-Mac-App-Kit.zip"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold"
+                  </button>
+                  <button
+                    type="button"
+                    data-download-id="mac"
+                    onClick={() => void handleAdminAppDownload('mac')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold cursor-pointer"
                   >
                     <Download className="w-3 h-3" /> Mac Kit (.zip)
-                  </a>
+                  </button>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -509,23 +553,30 @@ export default function AdminAppClient() {
                   <div className="text-slate-700 mt-0.5">Unified PDFsphere platform app icon and mobile bundles ready for download.</div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    href="/api/downloads/android"
-                    download="PDFsphere-Android.apk"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold"
+                  <button
+                    type="button"
+                    data-download-id="android"
+                    onClick={() => void handleAdminAppDownload('android')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer"
                   >
                     <Download className="w-3 h-3" /> Android (.apk)
-                  </a>
-                  <a
-                    href="/api/downloads/iphone"
-                    download="PDFsphere-iPhone-App-Kit.zip"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold"
+                  </button>
+                  <button
+                    type="button"
+                    data-download-id="iphone"
+                    onClick={() => void handleAdminAppDownload('iphone')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold cursor-pointer"
                   >
                     <Download className="w-3 h-3" /> iPhone Kit (.zip)
-                  </a>
+                  </button>
                 </div>
               </div>
             </div>
+            {dlProgressMsg && (
+              <div className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                {dlProgressMsg}
+              </div>
+            )}
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">

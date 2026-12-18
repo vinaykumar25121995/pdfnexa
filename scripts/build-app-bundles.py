@@ -1,8 +1,10 @@
 import os
+import shutil
 import zipfile
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOBILE_DIST = os.path.join(ROOT_DIR, "mobile", "dist")
+WEB_DOWNLOADS = os.path.join(ROOT_DIR, "web", "public", "downloads")
 
 
 def write_zip_from_entries(zip_path: str, entries: list[tuple[str, str]], extra_text_files: dict[str, tuple[str, int]] | None = None) -> int:
@@ -111,8 +113,22 @@ Apple requires Xcode on macOS to sign and archive `.ipa` binaries for iPhone. Th
     return write_zip_from_entries(out_zip, entries, extra)
 
 
+def sync_public_downloads() -> None:
+    os.makedirs(WEB_DOWNLOADS, exist_ok=True)
+    mappings = [
+        (os.path.join(ROOT_DIR, "desktop", "dist", "PDFsphere-Windows-Setup.exe"), "PDFsphere-Windows-Setup.exe"),
+        (os.path.join(ROOT_DIR, "mobile", "android", "app", "build", "outputs", "apk", "debug", "PDFsphere-Android-debug.apk"), "PDFsphere-Android.apk"),
+        (os.path.join(MOBILE_DIST, "PDFsphere-Mac-App-Kit.zip"), "PDFsphere-Mac-App-Kit.zip"),
+        (os.path.join(MOBILE_DIST, "PDFsphere-iPhone-App-Kit.zip"), "PDFsphere-iPhone-App-Kit.zip"),
+    ]
+    for src, name in mappings:
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(WEB_DOWNLOADS, name))
+
+
 if __name__ == "__main__":
     mac_size = build_mac_kit()
     ios_size = build_iphone_kit()
+    sync_public_downloads()
     print(f"PDFsphere-Mac-App-Kit.zip: {mac_size} bytes")
     print(f"PDFsphere-iPhone-App-Kit.zip: {ios_size} bytes")

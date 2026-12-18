@@ -10,6 +10,7 @@ out/
 backend/data/
 desktop/dist/
 mobile/dist/
+web/public/downloads/
 mobile/android/.gradle/
 mobile/android/build/
 mobile/android/app/build/

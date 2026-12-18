@@ -1653,6 +1653,14 @@ export function buildPlainTextFromPages(pagesLines: string[][]): string {
 import { getActiveAdminOfflinePass, saveAdminOfflinePass } from '@/lib/admin-offline-auth';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
+export function getApiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return `${window.location.protocol}//${window.location.hostname}:5000`;
+  }
+  return API_BASE;
+}
 const LOCAL_AUTH_TOKEN_KEY = 'pdfforwork_auth_token';
 
 export function getStoredAuthToken(): string | null {

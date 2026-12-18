@@ -642,7 +642,10 @@
           </div>
           <div>
             <label class="font-bold text-slate-600">Admin Password</label>
-            <input id="desktopAdminPassword" type="password" autocomplete="new-password" placeholder="Enter Admin Password" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            <div class="relative mt-1">
+              <input id="desktopAdminPassword" type="password" autocomplete="new-password" placeholder="Enter Admin Password" class="w-full px-3 py-2 pr-8 border border-slate-300 rounded-lg text-xs" />
+              <button type="button" onclick="const inp=document.getElementById('desktopAdminPassword'); inp.type=inp.type==='password'?'text':'password';" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer" title="Show / Hide Password"><i class="fa-regular fa-eye"></i></button>
+            </div>
           </div>
           <div class="flex flex-wrap gap-2 pt-1">
             <button id="btnDesktopAdminLoginSubmit" class="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer">Sign In &amp; Unlock Offline</button>

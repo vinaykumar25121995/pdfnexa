@@ -503,6 +503,7 @@ ipcMain.handle('admin-offline-login', async (_event, { email, identifier, passwo
     return { ok: false, error: 'Enter Authorized Admin Email / Mobile / youtube channel link / linkedin id.' };
   }
   const passStr = String(password || '');
+  const trimmedPass = passStr.trim();
   if (!passStr) return { ok: false, error: 'Password is required.' };
 
   // 1. Try online Backend authentication first if reachable
@@ -529,7 +530,7 @@ ipcMain.handle('admin-offline-login', async (_event, { email, identifier, passwo
             mobile: data.user?.mobile || '',
             youtubeChannelLink: data.user?.youtubeChannelLink || '',
             linkedinId: data.user?.linkedinId || '',
-            passwordHash: bcrypt.hashSync(passStr, 8),
+            passwordHash: bcrypt.hashSync(trimmedPass || passStr, 8),
           }, null, 2));
         } catch {}
         return { ok: true, ...verifyAdminOfflineToken(data.offlineLicenseToken), source: 'backend-online' };
@@ -560,7 +561,7 @@ ipcMain.handle('admin-offline-login', async (_event, { email, identifier, passwo
       if (adm && adm.passwordHash && matchesAdminRecord(adm, rawIdent)) candidateHashes.push(adm.passwordHash);
     }
     for (const h of candidateHashes) {
-      if (await bcrypt.compare(passStr, h)) {
+      if ((await bcrypt.compare(passStr, h)) || (trimmedPass && trimmedPass !== passStr && (await bcrypt.compare(trimmedPass, h)))) {
         const token = signAdminOfflineToken('usr_admin_vinay');
         fs.writeFileSync(getAdminLicensePath(), JSON.stringify({
           app: 'PDFNexa',

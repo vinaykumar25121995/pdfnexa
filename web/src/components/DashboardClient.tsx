@@ -5,6 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
+  Eye,
+  EyeOff,
   FileText,
   FolderOpen,
   KeyRound,
@@ -17,7 +19,7 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react';
-import { API_BASE, getStoredAuthToken, setStoredAuthToken } from '@/lib/web-pdf-helpers';
+import { getApiBase, getStoredAuthToken, setStoredAuthToken } from '@/lib/web-pdf-helpers';
 import { ADMIN_EMAIL, saveAdminOfflinePass, useOfflineAccessGuard } from '@/lib/admin-offline-auth';
 
 interface UserInfo {
@@ -60,6 +62,7 @@ export default function DashboardClient() {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [authStatus, setAuthStatus] = useState<string | null>(null);
@@ -78,7 +81,7 @@ export default function DashboardClient() {
     async (tok: string) => {
       try {
         const res = await fetch(
-          `${API_BASE}/api/documents?filter=${filter}&q=${encodeURIComponent(searchQ)}`,
+          `${getApiBase()}/api/documents?filter=${filter}&q=${encodeURIComponent(searchQ)}`,
           { headers: { Authorization: `Bearer ${tok}` } },
         );
         if (res.ok) {
@@ -94,7 +97,7 @@ export default function DashboardClient() {
 
   const loadAdminMetrics = useCallback(async (tok: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/metrics`, {
+      const res = await fetch(`${getApiBase()}/api/admin/metrics`, {
         headers: { Authorization: `Bearer ${tok}` },
       });
       if (res.ok) {
@@ -109,7 +112,7 @@ export default function DashboardClient() {
     const saved = getStoredAuthToken();
     if (saved) {
       setToken(saved);
-      void fetch(`${API_BASE}/api/auth/me`, { headers: { Authorization: `Bearer ${saved}` } })
+      void fetch(`${getApiBase()}/api/auth/me`, { headers: { Authorization: `Bearer ${saved}` } })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data?.user) {
@@ -127,7 +130,7 @@ export default function DashboardClient() {
     e.preventDefault();
     setAuthStatus(null);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/register`, {
+      const res = await fetch(`${getApiBase()}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, name, password }),
@@ -152,10 +155,11 @@ export default function DashboardClient() {
     e.preventDefault();
     setAuthStatus(null);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/login`, {
+      const cleanIdent = email.trim();
+      const res = await fetch(`${getApiBase()}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ identifier: cleanIdent, email: cleanIdent, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -176,7 +180,7 @@ export default function DashboardClient() {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API_BASE}/api/auth/verify-otp`, {
+      const res = await fetch(`${getApiBase()}/api/auth/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code: otpCode }),
@@ -199,7 +203,7 @@ export default function DashboardClient() {
 
   const handleRequestReset = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/auth/request-reset`, {
+      const res = await fetch(`${getApiBase()}/api/auth/request-reset`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -215,7 +219,7 @@ export default function DashboardClient() {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+      const res = await fetch(`${getApiBase()}/api/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code: otpCode, newPassword: password }),
@@ -235,7 +239,7 @@ export default function DashboardClient() {
   const handleCreateDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token || !newTitle.trim()) return;
-    await fetch(`${API_BASE}/api/documents`, {
+    await fetch(`${getApiBase()}/api/documents`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -252,7 +256,7 @@ export default function DashboardClient() {
 
   const patchDoc = async (id: string, body: Record<string, unknown>) => {
     if (!token) return;
-    await fetch(`${API_BASE}/api/documents/${id}`, {
+    await fetch(`${getApiBase()}/api/documents/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
@@ -312,21 +316,31 @@ export default function DashboardClient() {
             {authTab === 'login' && (
               <form onSubmit={handleLogin} className="space-y-3">
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address"
+                  placeholder="Email, Mobile, youtube channel link, or linkedin id"
                   className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
                 />
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Password"
+                    className="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-xl text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm cursor-pointer">
                   Sign In
                 </button>

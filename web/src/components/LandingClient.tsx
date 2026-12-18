@@ -44,6 +44,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { PDF_TOOLS, TOOL_CATEGORIES, type PdfToolDef, type ToolCategory } from '@/lib/tools-catalog';
+import { APP_DOWNLOAD_CATALOG, downloadAppPackage, type AppDownloadMeta } from '@/lib/app-downloads';
 
 const TOOL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   'alternate-mix': ArrowRightLeft,
@@ -120,6 +121,26 @@ export default function LandingClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [downloadNotice, setDownloadNotice] = useState('');
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownloadApp = async (item: AppDownloadMeta) => {
+    if (downloadingId) return;
+    setDownloadingId(item.id);
+    setDownloadNotice(item.note);
+    try {
+      const bytes = await downloadAppPackage(item, (pct, rec, tot) => {
+        const recMb = (rec / (1024 * 1024)).toFixed(1);
+        const totMb = tot > 0 ? ` / ${(tot / (1024 * 1024)).toFixed(1)} MB` : ' MB';
+        setDownloadNotice(`Downloading ${item.filename}: ${pct !== null ? `${pct}% ` : ''}(${recMb}${totMb})...`);
+      });
+      const finalMb = (bytes / (1024 * 1024)).toFixed(1);
+      setDownloadNotice(`Download ready: ${item.filename} (${finalMb} MB) saved to your downloads folder.`);
+    } catch (err) {
+      setDownloadNotice(err instanceof Error ? err.message : `Could not download ${item.filename}`);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const filteredTools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -392,25 +413,23 @@ export default function LandingClient() {
               <strong>PDFsphere Desktop &amp; Cross-Platform Suite</strong> delivers crisp Fluent multi-tab PDF reading, in-place word editing, OCR, and AI document intelligence. Public offline mode launches across Desktop, Mac, Android &amp; iPhone in 2 months — while Authorized Admin can log in to use the Admin App offline right now.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-bold">
-              {[
-                { label: 'Windows Desktop App', sub: 'Installer (.exe)', href: '/api/downloads/windows', filename: 'PDFsphere-Windows-Setup.exe', note: 'Downloading PDFsphere Windows Desktop Installer (.exe)...' },
-                { label: 'Mac App', sub: 'macOS Kit (.zip)', href: '/api/downloads/mac', filename: 'PDFsphere-Mac-App-Kit.zip', note: 'Downloading PDFsphere Mac App Kit (.zip) with icon.icns & 1-click macOS build script...' },
-                { label: 'Android App', sub: 'Install (.apk)', href: '/api/downloads/android', filename: 'PDFsphere-Android.apk', note: 'Downloading PDFsphere Android App (.apk)...' },
-                { label: 'iPhone App', sub: 'Xcode Kit (.zip)', href: '/api/downloads/iphone', filename: 'PDFsphere-iPhone-App-Kit.zip', note: 'Downloading PDFsphere iPhone Xcode Kit (.zip) — Apple requires macOS Xcode for .ipa signing.' },
-              ].map((appItem) => (
-                <a
-                  key={appItem.label}
-                  href={appItem.href}
-                  download={appItem.filename}
-                  onClick={() => setDownloadNotice(appItem.note)}
-                  className="bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-red-500 rounded-xl px-3 py-2.5 text-center text-slate-200 transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer"
+              {APP_DOWNLOAD_CATALOG.map((appItem) => (
+                <button
+                  key={appItem.id}
+                  type="button"
+                  data-download-id={appItem.id}
+                  disabled={Boolean(downloadingId)}
+                  onClick={() => void handleDownloadApp(appItem)}
+                  className="bg-slate-800 hover:bg-slate-700 disabled:opacity-60 border border-slate-700 hover:border-red-500 rounded-xl px-3 py-2.5 text-center text-slate-200 transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Download className="w-3.5 h-3.5 text-red-400 shrink-0" />
                     <span>{appItem.label}</span>
                   </span>
-                  <span className="text-[10px] font-medium text-slate-400">{appItem.sub}</span>
-                </a>
+                  <span className="text-[10px] font-medium text-slate-400">
+                    {downloadingId === appItem.id ? 'Downloading...' : appItem.sub}
+                  </span>
+                </button>
               ))}
             </div>
             {downloadNotice && (

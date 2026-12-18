@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import {
   ADMIN_EMAIL,
@@ -39,16 +40,40 @@ function normalizePhoneDigits(val?: string | null): string {
   return String(val || '').replace(/[\s\-().+]/g, '');
 }
 
+function normalizeHandleLeaf(val?: string | null): string {
+  const norm = normalizeHandleOrUrl(val);
+  if (!norm) return '';
+  const parts = norm.split('/').filter(Boolean);
+  return (parts[parts.length - 1] || norm).replace(/^@/, '');
+}
+
 function findUserByLoginIdentifier(users: UserRecord[], rawInput?: string | null): UserRecord | undefined {
   const clean = String(rawInput || '').trim().toLowerCase();
   if (!clean) return undefined;
   const normUrl = normalizeHandleOrUrl(rawInput);
+  const normLeaf = normalizeHandleLeaf(rawInput);
   const digits = normalizePhoneDigits(rawInput);
   return users.find((u) => {
     if (u.email.toLowerCase() === clean) return true;
-    if (u.mobile && digits.length >= 7 && normalizePhoneDigits(u.mobile) === digits) return true;
-    if (u.youtubeChannelLink && normUrl && normalizeHandleOrUrl(u.youtubeChannelLink) === normUrl) return true;
-    if (u.linkedinId && normUrl && normalizeHandleOrUrl(u.linkedinId) === normUrl) return true;
+    if (u.mobile && digits.length >= 7) {
+      const savedDigits = normalizePhoneDigits(u.mobile);
+      if (
+        savedDigits === digits ||
+        (digits.length >= 10 && savedDigits.length >= 10 && (savedDigits.endsWith(digits) || digits.endsWith(savedDigits)))
+      ) {
+        return true;
+      }
+    }
+    if (u.youtubeChannelLink && normUrl) {
+      const savedYt = normalizeHandleOrUrl(u.youtubeChannelLink);
+      const savedYtLeaf = normalizeHandleLeaf(u.youtubeChannelLink);
+      if (savedYt === normUrl || (normLeaf && savedYtLeaf && savedYtLeaf === normLeaf)) return true;
+    }
+    if (u.linkedinId && normUrl) {
+      const savedLi = normalizeHandleOrUrl(u.linkedinId);
+      const savedLiLeaf = normalizeHandleLeaf(u.linkedinId);
+      if (savedLi === normUrl || (normLeaf && savedLiLeaf && savedLiLeaf === normLeaf)) return true;
+    }
     return false;
   });
 }
@@ -216,9 +241,16 @@ app.post('/api/auth/login', async (req, res) => {
   ensureAdminSeeded();
   const { email, identifier, password } = req.body || {};
   const rawIdent = String(identifier || email || '').trim();
+  const rawPw = String(password || '');
+  const trimmedPw = rawPw.trim();
   const store = readStore();
   const user = findUserByLoginIdentifier(store.users, rawIdent);
-  if (!user || !(await bcrypt.compare(String(password || ''), user.passwordHash))) {
+  const pwValid = Boolean(
+    user &&
+      ((await bcrypt.compare(rawPw, user.passwordHash)) ||
+        (trimmedPw && trimmedPw !== rawPw && (await bcrypt.compare(trimmedPw, user.passwordHash)))),
+  );
+  if (!user || !pwValid) {
     res.status(401).json({ error: 'Invalid Admin identifier or password.' });
     return;
   }
@@ -491,6 +523,39 @@ app.post('/api/pdf/merge', upload.array('files', 20), async (req, res) => {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', 'attachment; filename="PDFNexa_Merged.pdf"');
   res.send(Buffer.from(merged));
+});
+
+/* ==================== APP INSTALLER & KIT DOWNLOADS ==================== */
+const BACKEND_DOWNLOAD_TARGETS: Record<string, { filename: string; candidates: string[] }> = {
+  windows: { filename: 'PDFsphere-Windows-Setup.exe', candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe'] },
+  win: { filename: 'PDFsphere-Windows-Setup.exe', candidates: ['desktop/dist/PDFsphere-Windows-Setup.exe'] },
+  android: {
+    filename: 'PDFsphere-Android.apk',
+    candidates: [
+      'mobile/android/app/build/outputs/apk/release/PDFsphere-Android-release.apk',
+      'mobile/android/app/build/outputs/apk/debug/PDFsphere-Android-debug.apk',
+      'mobile/dist/PDFsphere-Android.apk',
+    ],
+  },
+  mac: { filename: 'PDFsphere-Mac-App-Kit.zip', candidates: ['mobile/dist/PDFsphere-Mac-App-Kit.zip'] },
+  iphone: { filename: 'PDFsphere-iPhone-App-Kit.zip', candidates: ['mobile/dist/PDFsphere-iPhone-App-Kit.zip'] },
+};
+
+app.get('/api/downloads/:platform', (req, res) => {
+  const target = BACKEND_DOWNLOAD_TARGETS[String(req.params.platform || '').toLowerCase()];
+  if (!target) {
+    res.status(404).json({ error: 'Unknown download platform.' });
+    return;
+  }
+  const repoRoot = path.resolve(__dirname, '..', '..');
+  for (const rel of target.candidates) {
+    const abs = path.join(repoRoot, rel);
+    if (fs.existsSync(abs)) {
+      res.download(abs, target.filename);
+      return;
+    }
+  }
+  res.status(404).json({ error: `${target.filename} not found on server.` });
 });
 
 /* ==================== ADMIN METRICS ==================== */
